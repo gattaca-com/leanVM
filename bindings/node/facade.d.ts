@@ -15,8 +15,9 @@ export interface SignedMessage {
 export declare const PROTOCOL_VERSION: number
 
 /**
- * Starts the prover with `threads` threads (0, the default: one per physical core). Rejects when it
- * already runs with another count.
+ * Starts the thread pool that proving and leanXMSS signing run on, with `threads` threads (0, the
+ * default: one per physical core; 1: the calling thread). Signing never starts it, and signs on the calling
+ * thread while it is not started or busy. Rejects when it already runs with another count.
  */
 export declare function setup(threads?: number): Promise<void>
 
