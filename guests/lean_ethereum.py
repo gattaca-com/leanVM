@@ -1445,29 +1445,29 @@ def opening_query(cap, flags, coefs, hs, x, wins, base: Const, folds: Const, lea
     return out
 
 
-def opening_queries(cap, flags, lam_inv, coefs, hs, positions, query_win_ptrs, n_iters_g, odd_g, base: Const, folds: Const, leaf_cells: Const, path_depth: Const, mu: Const, vanish: Const, n_hs: Const, hs_bits: Const, final: Const):
+def opening_queries(cap, flags, coefs, hs, positions, query_win_ptrs, terms, n_iters_g, odd_g, base: Const, folds: Const, leaf_cells: Const, path_depth: Const, mu: Const, vanish: Const, n_hs: Const, hs_bits: Const, final: Const):
     # Specialize by row and path shape so opening configurations share query code.
     # Base-field rows (level 0) run two queries an iteration, sharing the loop
     # overhead and the challenge reads; an odd count, odd_g = g, runs its first query
     # alone, ahead of the pairs, the parity runtime so both share this code. Extension
     # rows run one query an iteration, odd_g = 1.
-    # Query k is weighted lam^k: the chain runs h <- (h + v_k) / lam, ending at
-    # sum_k lam^(k - n) v_k, which the caller scales by lam^n. The final level's
-    # queries are checks, with nothing to sum.
-    chain = HeapBuf(n_iters_g * GEN)
-    # The loop's positions and window pointers, past a base row's odd first query: one pair, so
-    # an iteration carries no pointer it does not read.
+    # At a non-final level query k's value goes to terms[k], for the caller to sum, so no
+    # query reads what another writes. The final level's queries are checks, and write
+    # nothing.
+    # The loop's positions, window pointers and terms, past a base row's odd first query: an
+    # iteration carries no pointer it does not read.
     if const(base == 1):
         if odd_g != 1:
-            chain[GEN ** 0] = opening_query(cap, flags, coefs, hs, positions[GEN ** 0], query_win_ptrs[GEN ** 0], base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final) * lam_inv
-        else:
-            chain[GEN ** 0] = 0
+            first = opening_query(cap, flags, coefs, hs, positions[GEN ** 0], query_win_ptrs[GEN ** 0], base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final)
+            if final == 0:
+                terms[GEN ** 0] = first
         loop_pos = positions * odd_g
         loop_wins = query_win_ptrs * odd_g
+        loop_terms = terms * odd_g
     else:
-        chain[GEN ** 0] = 0
         loop_pos = positions
         loop_wins = query_win_ptrs
+        loop_terms = terms
     for xi in mul_range(1, n_iters_g):
         if base == 1:
             sq = xi * xi
@@ -1476,16 +1476,33 @@ def opening_queries(cap, flags, lam_inv, coefs, hs, positions, query_win_ptrs, n
             d0 = opening_query(cap, flags, coefs, hs, pair_pos[GEN ** 0], pair_wins[GEN ** 0], base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final)
             d1 = opening_query(cap, flags, coefs, hs, pair_pos[GEN ** 1], pair_wins[GEN ** 1], base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final)
             if final == 0:
-                chain[xi * GEN] = ((chain[xi] + d0) * lam_inv + d1) * lam_inv
+                pair_terms = loop_terms * sq
+                pair_terms[GEN ** 0] = d0
+                pair_terms[GEN ** 1] = d1
         else:
             d = opening_query(cap, flags, coefs, hs, loop_pos[xi], loop_wins[xi], base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final)
             if final == 0:
-                chain[xi * GEN] = (chain[xi] + d) * lam_inv
-    if final == 0:
-        total = chain[n_iters_g]
-    else:
-        total = 0
-    return total
+                loop_terms[xi] = d
+
+
+def weighted_sum(terms, lam_inv, batches_g, rest_g):
+    # sum_q lam_inv^(n - q) terms[q] over n = RES_BATCH b + r terms, batches_g = g^b and
+    # rest_g = g^r: the chain h <- (h + terms[q]) * lam_inv, RES_BATCH terms an iteration,
+    # then the r left one at a time. It reads those n cells and no other: a cell nothing
+    # wrote would be the prover's to choose.
+    chain = HeapBuf(batches_g * rest_g * GEN)
+    chain[GEN ** 0] = 0
+    for xr in mul_range(1, batches_g):
+        batch = terms * xr ** RES_BATCH
+        h = chain[xr]
+        for k in unroll(0, RES_BATCH):
+            h = (h + batch[GEN ** k]) * lam_inv
+        chain[xr * GEN] = h
+    rest = chain * batches_g
+    tail = terms * batches_g ** RES_BATCH
+    for xq in mul_range(1, rest_g):
+        rest[xq * GEN] = (rest[xq] + tail[xq]) * lam_inv
+    return rest[rest_g]
 
 
 @inline
@@ -1513,21 +1530,30 @@ def level_residual(positions, row_d, hs, lam_inv, batches_g, rest_g, n_cols: Con
     # queries, batches_g = g^b and rest_g = g^r: RES_BATCH queries an iteration sharing the
     # row's reads and constants, then the r left one at a time. The counts are runtime, so
     # levels of one column shape share this code. Query q is weighted lam^q: each chain
-    # runs h <- (h + term_q) * lam_inv, ending at lam^-n * sum_q lam^q term_q.
+    # runs h <- (h + term_q) * lam_inv, ending at lam^-n * sum_q lam^q term_q. A batch runs
+    # the steps of its own queries from 0, into parts, so no batch reads what another
+    # writes; the chains then take a batch a step, h <- h * lam_inv^RES_BATCH + part.
+    parts = HeapBuf(batches_g ** 2)
     chain = HeapBuf((batches_g * rest_g * GEN) ** 2)
     chain[GEN ** 0] = 0
     chain[GEN ** 1] = 0
     for xr in mul_range(1, batches_g):
         batch = positions * xr ** RES_BATCH
-        rec = chain * xr * xr
-        h = rec[GEN ** 0]
-        h_high = rec[GEN ** 1]
+        h = 0
+        h_high = 0
         for k in unroll(0, RES_BATCH):
             eq_q, high_q = residual_query(batch[GEN ** k], row_d, hs, n_cols, n_hs, hs_bits)
             h = (h + eq_q) * lam_inv
             h_high = (h_high + high_q) * lam_inv
-        rec[GEN ** 2] = h
-        rec[GEN ** 3] = h_high
+        part = parts * xr * xr
+        part[GEN ** 0] = h
+        part[GEN ** 1] = h_high
+    batch_inv = lam_inv ** RES_BATCH
+    for xr in mul_range(1, batches_g):
+        rec = chain * xr * xr
+        part = parts * xr * xr
+        rec[GEN ** 2] = rec[GEN ** 0] * batch_inv + part[GEN ** 0]
+        rec[GEN ** 3] = rec[GEN ** 1] * batch_inv + part[GEN ** 1]
     rest = chain * batches_g ** 2
     tail = positions * batches_g ** RES_BATCH
     for xq in mul_range(1, rest_g):
@@ -1637,8 +1663,14 @@ def level_queries(lam, lam_inv, coefs, hs, positions, win_ptrs, n_queries: Const
     else:
         pairs = n_queries
         odd = 0
-    # The cap leaf and flag a query reaches, offset past the levels above it.
-    batched = opening_queries(cap * GEN ** (2 ** (cap_depth + 1)), flags * GEN ** (2 ** (cap_depth - 1)), lam_inv, coefs, hs, positions, win_ptrs, GEN ** pairs, GEN ** odd, base, folds, leaf_cells, depth - cap_depth, mu, mu * (mu + 1) // 2, n_hs, hs_bits, final)
+    # The cap leaf and flag a query reaches, offset past the levels above it. A non-final
+    # level's queries write the n_queries cells of terms, each once, and the sum reads them.
+    terms = HeapBuf(GEN ** n_queries)
+    opening_queries(cap * GEN ** (2 ** (cap_depth + 1)), flags * GEN ** (2 ** (cap_depth - 1)), coefs, hs, positions, win_ptrs, terms, GEN ** pairs, GEN ** odd, base, folds, leaf_cells, depth - cap_depth, mu, mu * (mu + 1) // 2, n_hs, hs_bits, final)
+    if const(final == 0):
+        batched = weighted_sum(terms, lam_inv, GEN ** (n_queries // RES_BATCH), GEN ** (n_queries % RES_BATCH))
+    else:
+        batched = 0
     return root_0, root_1, batched, lam ** n_queries
 
 
