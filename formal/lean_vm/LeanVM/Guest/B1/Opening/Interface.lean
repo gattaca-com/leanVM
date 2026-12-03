@@ -18,7 +18,7 @@ public import LeanVM.Facts.MerkleLeaf
 /-!
 # The WHIR queries: the interface
 
-`opening_queries(cap, flags, lam_inv, coefs, hs, positions, query_win_ptrs, n_iters_g, odd_g)` with
+`opening_queries(cap, flags, coefs, hs, positions, query_win_ptrs, terms, n_iters_g, odd_g)` with
 the compile-time `(base, folds, leaf_cells, path_depth, mu, vanish, n_hs, hs_bits, final)`
 (`guests/lean_ethereum.py`, `opening_queries` and `opening_query`) runs one
 level's queries of the stacked WHIR opening (`whirLevels`, `Statement/Verifier/Whir.lean`;
@@ -32,12 +32,13 @@ level's queries of the stacked WHIR opening (`whirLevels`, `Statement/Verifier/W
   cap pointer the caller offsets past the levels above, and its parent's flag set;
 * folds the row's lanes (`lanesOf`: level `0`'s reversed, deeper ones as they are) at its point
   round by round (`foldRow`), the rounds' `(α, β)` at `coefs[2j], coefs[2j + 1]`;
-* at a non-final level (`final = 0`) the fold is the query's value `d_k`, and the function returns
-  `Σ_k d_k λ^(k - Q)` (`oqChain`, `λ⁻¹ = lam_inv`), which the caller scales by `λ^Q`; at the final
-  level (`final = 1`) the fold must be the final polynomial at the point: `novelSum hs` over the
-  unnormalized subspace chain `wsChain vs x` (`W_0 = x`, `W_(i+1) = W_i (W_i + vs_i)`, `vs` the
-  specialization's `VANISH_BY_COLS` row, `W_i(β_i)`), the normalizers carried by `hs`; it
-  returns `0`.
+* at a non-final level (`final = 0`) the fold is the query's value `d_k`, written at `terms[k]`
+  for the caller to sum (`weighted_sum`); at the final level (`final = 1`) the fold must be the
+  final polynomial at the point: `novelSum hs` over the unnormalized subspace chain `wsChain vs x`
+  (`W_0 = x`, `W_(i+1) = W_i (W_i + vs_i)`, `vs` the specialization's `VANISH_BY_COLS` row,
+  `W_i(β_i)`), the normalizers carried by `hs`.
+
+It returns nothing.
 
 `novelSum_eq_novelEval` relates the final check to the Spec's
 `novelEval folded (subspaceAt mu x)` when `hs` carries the normalizers.
@@ -108,8 +109,9 @@ def QueryOpensS (rd : Reader) (base folds pd : ℕ) (capL flagsL : E) (q : ℕ) 
 /-- The number of queries at `n_iters_g = g^N`: `odd + 2N` at level 0, `N` deeper. -/
 def oqCount (odd base N : ℕ) : ℕ := if base = 1 then odd + 2 * N else N
 
-/-- The chain `h ← (h + d_k)·μ` over the queries' values, `μ = λ⁻¹`, after `i` iterations (two
-queries an iteration at level 0, an odd count's first alone before them). -/
+/-- The chain `h ← (h + d_k)·μ` over the queries' values, `μ = λ⁻¹`, after `i` iterations of
+`opening_queries` (two queries an iteration at level 0, an odd count's first alone before them):
+what its caller's `weighted_sum` returns over the terms. -/
 def oqChain (odd base : ℕ) (mu : E) (ds : ℕ → E) : ℕ → E
   | 0 => if odd = 1 then ds 0 * mu else 0
   | i + 1 =>
@@ -143,23 +145,20 @@ def qwFold (base : ℕ) (rounds : List FoldRound) (w : QW) : E :=
   foldRow (lanesOf base w.2.1) (K.ofBits w.1) rounds
 
 /-- **`opening_queries`, its queries those of `ws`**, of shape `sh` at a level of cap depth `cd`
-on `[capL, flagsL, lam_inv, coefs, hs, positions, qptrs, n_iters_g, odd_g]`: `n_iters_g = g^N`,
+on `[capL, flagsL, coefs, hs, positions, qptrs, terms, n_iters_g, odd_g]`: `n_iters_g = g^N`,
 `odd_g = g^odd` (`odd ≤ 1`, `0` deeper than level 0); for some rounds (`folds` of them) and final
 coefficients (`n_hs`), query `k < Q` (`oqCount`) holds (`QueryHolds`) with the witness `ws[k]`; at
-a non-final level the chain of the folds is in a heap run and returned (the caller scales it by
-`λ^Q`), at the final level `0` is returned. -/
+a non-final level query `k`'s fold is at `terms[k]`. It returns nothing. -/
 def MeaningOpeningQueriesW (sh : OqShape) (cd : ℕ) (rd : Reader) (ws : List QW) :
     List E → List E → Prop
-  | [capL, flagsL, lamInv, coefs, hs, positions, qptrs, nG, oddG], rets =>
+  | [capL, flagsL, coefs, hs, positions, qptrs, terms, nG, oddG], rets =>
       ∃ N < ordG, nG = gen ^ N ∧ ∃ odd ≤ sh.base, oddG = gen ^ odd ∧ ws.length = oqCount odd sh.base N ∧
         ∃ (rounds : List FoldRound) (hsv : List E), rounds.length = sh.folds ∧ hsv.length = sh.nHs ∧
           (∀ k < oqCount odd sh.base N,
             QueryHolds sh cd rd capL flagsL coefs hs positions qptrs rounds hsv k (ws.getD k default)) ∧
-          if sh.final = 1 then rets = [0]
-          else ∃ ch : E,
-            (∀ i ≤ N, LoadHolds rd ch i
-              (oqChain odd sh.base lamInv (fun k ↦ qwFold sh.base rounds (ws.getD k default)) i)) ∧
-            rets = [oqChain odd sh.base lamInv (fun k ↦ qwFold sh.base rounds (ws.getD k default)) N]
+          (sh.final ≠ 1 → ∀ k < oqCount odd sh.base N,
+            LoadHolds rd terms k (qwFold sh.base rounds (ws.getD k default))) ∧
+          rets = []
   | _, _ => False
 
 end

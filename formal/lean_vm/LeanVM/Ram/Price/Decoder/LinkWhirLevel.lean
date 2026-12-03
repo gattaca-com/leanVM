@@ -53,9 +53,11 @@ theorem frR_le10 (h : ReadOK d L dl₀ pdl₀ cW cL) (j : ℕ) {args rets : List
   rw [hw] at this
   omega
 
-theorem frR_le9 (h : ReadOK d L dl₀ pdl₀ cW cL) (j : ℕ) (x₁ x₂ x₃ x₄ x₅ x₆ x₇ x₈ x₉ y : E) :
-    frRC.price d j [x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉] [y] ≤ 34800 :=
-  frR_le10 h j rfl
+theorem frR_le9 (h : ReadOK d L dl₀ pdl₀ cW cL) (j : ℕ) (x₁ x₂ x₃ x₄ x₅ x₆ x₇ x₈ x₉ : E) :
+    frRC.price d j [x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉] [] ≤ 34800 := by
+  have := frR_le h j (args := [x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉]) (rets := []) (by simp)
+  simp only [List.length_cons, List.length_nil] at this
+  omega
 
 theorem powSq_le128 (a : K) {n : ℕ} (hn : n < 128) :
     LeanVM.Ram.Lang.Rewrite.powSq.c0.price a n ≤ 5100 :=
@@ -80,7 +82,7 @@ theorem oqItersR_args_le (h : ReadOK d L dl₀ pdl₀ cW cL) {T : CellTabs} (hT 
     (c : Guest.Fast.OsCall) (s : Guest.B1.Oq)
     (hs : s.base < 2 ^ 64) (hf : s.folds ≤ 6) (hsh : c.sh < 2 ^ 20) (hD : s.pd + c.cd ≤ 40)
     (fo : Option K) (a : Array ℕ) (k : ℕ) {n : ℕ} (hn : n < 2 ^ 64) (x : E) :
-    Auto.LeanVM.Guest.DecodeR.oqItersR.c0.price T d L c s (fwList d L fo (siteRun a k 9))
+    Auto.LeanVM.Guest.DecodeR.oqItersR.c0.price T d L c s (fwList d L fo (siteRun a k 8))
       n x ≤ n * (2 * loopQM cW s c.cd + 40000) + 100 :=
   oqItersR_le h hT c s hs hf hsh hD (by rw [length_fwList, length_siteRun]) n x hn
 

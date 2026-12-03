@@ -59,7 +59,7 @@ def mainCutOk (C : Cert) (s : Oq) (c : Cut) : Bool :=
   c.known.isEmpty && (s.base == 1 || c.knownIf.isEmpty) && c.knownIf.all (twiceOk C s.pd) &&
     c.sems.all fun t ↦ t.1 == impTag (oqTag (if s.base = 1 then 1 else 0) 0 s.pd) 1 1 &&
       t.2.length == 3 && t.2.getD 2 0 == C.locs.getD oqMN 0 &&
-      (if s.base = 1 then t.2.getD 0 0 == C.locs.getD (oqMK s - 1) 0 && Nat.ble (oqMainA s).length c.start
+      (if s.base = 1 then t.2.getD 0 0 == C.locs.getD (oqMK s - 2) 0 && Nat.ble (oqMainA s).length c.start
        else t.2.getD 0 0 == C.locs.getD oqMQp 0)
 
 /-- A specialization's precondition: deeper the walk from `1` on `[qptrs, N]`, at level 0
@@ -106,13 +106,13 @@ def lqOk (C : Cert) (n odd base d cd : ℕ) : Bool :=
 
 /-- A deeper loop's certificate (`oqLoop0T s`). -/
 noncomputable def loop0Ok (j : ℕ) (s : Oq) : Bool :=
-  loopOk (certOf j) (oqTag 0 0 s.pd) s.pd [(13, 4)] (oqG0 s + 4) (oqLoop0A s).length
+  loopOk (certOf j) (oqTag 0 0 s.pd) s.pd [(12, 4)] (oqG0 s + 4) (oqLoop0A s).length
 
 /-- A level-0 loop's certificate (`oqLoop1T s`). -/
 noncomputable def loop1Ok (j : ℕ) (s : Oq) : Bool :=
   loopOk (certOf j) (oqTag 1 0 s.pd) s.pd
-    [(14, 5), (oqE1 s + 1,
-      (oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0).length + 7)]
+    [(13, 5), (oqE1 s + 1,
+      (oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0).length + 7)]
     (oqG1 s + 4) (oqLoop1A s).length
 
 /-- A specialization's certificate (`oqMainT s`). -/

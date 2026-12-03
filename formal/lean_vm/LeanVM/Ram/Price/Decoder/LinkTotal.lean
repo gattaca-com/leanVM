@@ -70,7 +70,7 @@ theorem decoderPrice_le {input : PublicInput} {t : Execution guestProgram}
   have hosW : Fast.osWordsTab.length = 44 := rfl
   have hosC : Fast.osCallsTab.length = 44 := rfl
   have hdl : dlB = 1402481 := rfl
-  have hnF : LeanVM.Guest.nFns = 984 := by decide
+  have hnF : LeanVM.Guest.nFns = fn_count% := by decide
   unfold replayDict dlFallback at c7
   rw [LeanVM.Ram.End.decoderPrice, decoderFlatDC.price_eq,
     LeanVM.Ram.Lang.Flat.readDecoderInput_encode]

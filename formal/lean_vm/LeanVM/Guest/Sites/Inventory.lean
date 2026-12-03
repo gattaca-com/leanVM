@@ -275,11 +275,11 @@ def osCallWords : Site :=
       appN (osCallAt (q / osMaxCalls) (q % osMaxCalls)).args
         (osCallAt (q / osMaxCalls) (q % osMaxCalls)).rets⟩
 
-/-- Row `j · osMaxCalls + ci`, read `t < 4`: the dispatch's `level_queries` words `13`, `15`,
-`18`, `7` (`levelOsN`). -/
+/-- Row `j · osMaxCalls + ci`, read `t < 4`: the dispatch's `level_queries` words `15`, `17`,
+`13`, `7` (`levelOsN`). -/
 def lqWords : Site :=
   .rows (osCallsTab.length * osMaxCalls) 4 fun q ↦ natSeq q fun q ↦
-    ⟨(osCallAt (q / osMaxCalls) (q % osMaxCalls)).lq, 0, [13, 15, 18, 7]⟩
+    ⟨(osCallAt (q / osMaxCalls) (q % osMaxCalls)).lq, 0, [15, 17, 13, 7]⟩
 
 /-- The number of `opening_queries` shapes. -/
 def nShapes : ℕ := openingQueriesLoops.length
@@ -297,8 +297,8 @@ def oqSibMax : ℕ := 48
 
 /-- The loop's arguments' values (`oqLoopArgs`). -/
 def oqArgs (s : Oq) : List ℕ :=
-  [oqMN, if s.base = 1 then oqMK s - 2 else oqMPos, if s.base = 1 then oqMK s - 1 else oqMQp,
-    oqMCap, oqMFlags, oqMCoefs, oqMHs, 11, oqMLamInv]
+  [oqMN, if s.base = 1 then oqMK s - 3 else oqMPos, if s.base = 1 then oqMK s - 2 else oqMQp,
+    oqMCap, oqMFlags, oqMCoefs, oqMHs, if s.base = 1 then oqMK s - 1 else oqMTerms]
 
 /-- The loop's arguments' value `t` (`oqLoopArgs`). -/
 def oqArgVal (s : Oq) (t : ℕ) : ℕ := (oqArgs s).getD t 0
@@ -306,21 +306,21 @@ def oqArgVal (s : Oq) (t : ℕ) : ℕ := (oqArgs s).getD t 0
 /-- A loop iteration's query `q`: its window pointer's value, its row's first, whether it is
 the first (`oqIterOf`). -/
 def oqQ (s : Oq) (q : ℕ) : ℕ × ℕ × Bool :=
-  if s.base = 1 then (if q = 0 then (14, 15, true) else (oqE1 s + 1, oqE1 s + 2, false))
-  else (13, 14, true)
+  if s.base = 1 then (if q = 0 then (13, 14, true) else (oqE1 s + 1, oqE1 s + 2, false))
+  else (12, 13, true)
 
-/-- Shape `sh`'s `opening_queries` frame: the odd query's window pointer `16`. -/
-def oqFnHeads : Site := pts nShapes fun sh ↦ ((oqRep sh).fn, 16)
+/-- Shape `sh`'s `opening_queries` frame: the odd query's window pointer `12`. -/
+def oqFnHeads : Site := pts nShapes fun sh ↦ ((oqRep sh).fn, 12)
 
-/-- Row `sh`, read `j < oqRowMax`: the odd query's row value `17 + j`. -/
-def oqFnRows : Site := .rows nShapes oqRowMax fun sh ↦ ⟨(oqRep sh).fn, 17, List.range oqRowMax⟩
+/-- Row `sh`, read `j < oqRowMax`: the odd query's row value `13 + j`. -/
+def oqFnRows : Site := .rows nShapes oqRowMax fun sh ↦ ⟨(oqRep sh).fn, 13, List.range oqRowMax⟩
 
 /-- Row `sh`, read `j < oqSibMax`: the odd query's path value `j` (`oqSibsOf`). -/
 def oqFnSibs : Site :=
-  .rows nShapes oqSibMax fun sh ↦ ⟨(oqRep sh).fn, oqCh (oqS sh) 17 true, List.range oqSibMax⟩
+  .rows nShapes oqSibMax fun sh ↦ ⟨(oqRep sh).fn, oqCh (oqS sh) 13 true, List.range oqSibMax⟩
 
-/-- Row `sh`, read `t < 9`: the loop's argument `t` (`oqLoopArgs`). -/
-def oqFnArgs : Site := .rows nShapes 9 fun sh ↦ ⟨(oqRep sh).fn, 0, oqArgs (oqS sh)⟩
+/-- Row `sh`, read `t < 8`: the loop's argument `t` (`oqLoopArgs`). -/
+def oqFnArgs : Site := .rows nShapes 8 fun sh ↦ ⟨(oqRep sh).fn, 0, oqArgs (oqS sh)⟩
 
 /-- Key `2 sh + q`: the loop iteration's query `q`'s window pointer. -/
 def oqLoopHeads : Site := pts (nShapes * 2) fun d ↦

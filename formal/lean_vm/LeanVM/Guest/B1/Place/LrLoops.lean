@@ -24,8 +24,8 @@ the rest's (`resAt`, `ResPair`).
   state.
 * `res2_iter`, `res2_complete`: a rest's loop (`resLoop2Body blk e`), entered at `1` with the bound `g^r`, its block
   complete (`Res2Blk`).
-* `lrLoop1_complete`, `lrLoop2_complete`: `level_residual`'s, at the row `lrRow q cols nhs hbits`, the steps
-  evaluated in order.
+* `lrLoop1_complete`, `lrFold_complete`, `lrLoop2_complete`: `level_residual`'s: the batches' parts (`lrPart`), their
+  fold into the chains, the rest's loop at the row `lrRow q cols nhs hbits`, the steps evaluated in order.
 -/
 
 namespace LeanVM.Guest.B1.Whir
@@ -313,60 +313,260 @@ theorem res2_complete {name : FnId} {blk : List Stmt} {e : ℕ}
 
 /-! ## `level_residual`'s loops -/
 
+/-- The valuation holding the words `vs` at the values `0 ..`. -/
+def lrFoldVal (vs : List E) : Val := fun v ↦ vs.getD v.idx 0
+
+
 /-- `level_residual`'s state step at the basis row `D`, the high part `hsv` and `μ`. -/
 abbrev lrF (cols nhs hbits : ℕ) (D : ℕ → E) (hsv : List E) (mu : E) : E × E → E → E × E :=
   resStep (lrP cols D) (lrH cols nhs hbits hsv) mu
 
-/-- **`level_residual`'s batches' loop holds at its honest arguments**: entered at `1` with the bound
-`g^(q/resBatch)`. -/
-theorem lrLoop1_complete {name : FnId} {q cols nhs hbits : ℕ}
-    (hfn : FnIs name (osParams 7) (lrLoop1Body cols nhs hbits name)) {hsv : List E}
-    (hst : ResStatic (lrRow q cols nhs hbits) hsv) (hn0 : 0 < q / resBatch)
-    {rd : Reader} {P CH BD HS mu : E} {D Pos : ℕ → E}
-    (hpos : ∀ k < q, LoadHolds rd P k (Pos k))
-    (hD : ∀ t < cols, LoadHolds rd BD t (D t))
-    (hhs : ∀ c < nhs, LoadHolds rd HS c (hsv.getD c 0))
-    (hrc : ∀ i ≤ q / resBatch, ResPair rd CH i (resAt (lrF cols nhs hbits D hsv mu) (0, 0) Pos (resBatch * i))) :
-    1 + gen ^ (q / resBatch) ≠ 0 → coreProgram.Rel rd name [1, gen ^ (q / resBatch), P, CH, BD, HS, mu] [] := by
-  have hc1 : 1 ≤ cols := hst.cols
-  have hn1 : 1 ≤ nhs := hst.nhs
-  have hb3 : hbits ≤ 3 := hst.b3
-  have hbn : hbits ≤ cols + 1 := hst.bn
-  have hy : 7 ≤ 7 + batchLen := by omega
-  obtain ⟨t1, -, -, t4⟩ := osResSteps_ssa (7 + batchLen) 4 0 5 0 (lrVo cols) cols nhs hbits 6 (by omega)
-    (by omega) (List.range resBatch) (7 + batchLen + 3) (7 + batchLen + 4) (7 + batchLen + 5) (by omega)
-    (by omega) (by omega) (by omega) (by omega) (by omega)
-  refine res1_complete (st := lr1St cols nhs hbits) hfn (lr1A_flat cols nhs hbits) t1.le hn0 hpos hrc
-    fun j _ σ0 h0 hp hs ↦ ?_
-  refine ⟨evalV (rdMem rd) (fun _ ↦ 0) (7 + batchLen + 5) σ0 (lr1St cols nhs hbits).1, fun σ hb ha ↦ ?_⟩
-  have hσ : ∀ i < (lr1St cols nhs hbits).2.2.2, σ (.n i) =
-      evalV (rdMem rd) (fun _ ↦ 0) (7 + batchLen + 5) σ0 (lr1St cols nhs hbits).1 i := fun i hi ↦ by
-    by_cases h : i < 7 + batchLen + 5
-    · exact (hb i h).trans (t1.toSsa.keep σ0 i h).symm
-    · exact ha i (by omega) hi
-  have e4 : σ (.n 4) = BD := (hb 4 (by omega)).trans (h0 4 (by omega))
-  have e5 : σ (.n 5) = HS := (hb 5 (by omega)).trans (h0 5 (by omega))
-  have e6 : σ (.n 6) = mu := (hb 6 (by omega)).trans (h0 6 (by omega))
-  have ey : σ (.n (7 + batchLen)) = σ0 (7 + batchLen) := hb _ (by omega)
-  have hok := ssa_allOk (C := coreProgram.Rel rd) t1.toSsa σ0 σ hσ (t1.sidesOk fun p o hpo ↦ by
-    rcases t4 p o hpo with ⟨rfl, ho⟩ | ⟨rfl, s', hs', rfl⟩ | ⟨rfl, c', hc', rfl⟩
-    · rw [List.mem_range] at ho; rw [ey]; exact (rdMem_of (hp o ho)).2
-    · rw [e4, Nat.zero_add]; exact (rdMem_of (hD s' hs')).2
-    · rw [e5, Nat.zero_add]; exact (rdMem_of (hhs c' hc')).2)
-  refine ⟨hok, ?_⟩
-  obtain ⟨ps, hF, hres⟩ := osResSteps_val (σ := σ) hc1 hn1 hb3 hbn (by rw [e4]; simpa using hD) hst.len
-    (by rw [e5]; simpa using hhs) _ _ _ _ hok
-  obtain ⟨hpl, hpF⟩ := forall₂_range_to _ _ hF
-  have eps : ps = (List.range resBatch).map fun i ↦ Pos (resBatch * j + i) := by
+/-- The chains by `F` from `0, 0` over batch `i`'s positions: pair `i` of `level_residual`'s parts. -/
+def lrPart (F : E × E → E → E × E) (Pos : ℕ → E) (i : ℕ) : E × E :=
+  resAt F (0, 0) (fun k ↦ Pos (resBatch * i + k)) resBatch
+
+/-- **The chains after batch `j`**: those after the batches before it times `μ^resBatch`, plus batch `j`'s part. -/
+theorem lrPart_step (P H : E → E) (mu : E) (Pos : ℕ → E) (j : ℕ) :
+    resAt (resStep P H mu) (0, 0) Pos (resBatch * (j + 1)) =
+      ((resAt (resStep P H mu) (0, 0) Pos (resBatch * j)).1 * mu ^ resBatch + (lrPart (resStep P H mu) Pos j).1,
+        (resAt (resStep P H mu) (0, 0) Pos (resBatch * j)).2 * mu ^ resBatch +
+          (lrPart (resStep P H mu) Pos j).2) := by
+  rw [show resBatch * (j + 1) = resBatch * j + resBatch by ring, resAt_add, resStep_foldl_shift, List.length_map,
+    List.length_range]
+  rfl
+
+theorem osResStep0_ssa (pp bd ro hp ho vo ncols nhs hbits mu j k : ℕ) (hn : 0 < nhs) (hc0 : 0 < ncols)
+    (hpp : pp < k) (hbd : bd < k) (hhp : hp < k) (hmu : mu < k) :
+    SsaP k (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).1
+        (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).2.2.2 ∧
+      (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).2.1 <
+        (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).2.2.2 ∧
+      (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).2.2.1 <
+        (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).2.2.2 ∧
+      ∀ p o, (p, o) ∈ loadsOf (osResStep0 pp bd ro hp ho vo ncols nhs hbits mu j k).1 →
+        (p = pp ∧ o = j) ∨ (p = bd ∧ ∃ s, s < ncols ∧ o = ro + s) ∨ (p = hp ∧ ∃ c, c < nhs ∧ o = ho + c) := by
+  obtain ⟨q1, q2, q3, q4⟩ := osResQuery_ssa k bd ro hp ho vo ncols nhs hbits (k + 1) hn hc0 (by omega) (by omega)
+    (by omega)
+  have hq := q1.le
+  simp only [osResStep0]
+  refine ⟨SsaP.append (.load le_rfl hpp q1) (.mul le_rfl q2 (by omega) (.mul (by omega) (by omega) (by omega) .nil)),
+    by omega, by omega, fun p o hpo ↦ ?_⟩
+  simp only [osLd, osMul, loadsOf_append, loadsOf, List.cons_append, List.mem_cons, List.mem_append,
+    Prod.mk.injEq, List.not_mem_nil, or_false] at hpo
+  rcases hpo with ⟨rfl, rfl⟩ | hpo
+  · exact Or.inl ⟨rfl, rfl⟩
+  · rcases q4 p o hpo with ⟨rfl, s', hs', hne, rfl⟩ | h
+    · exact Or.inr (Or.inl ⟨rfl, s', by omega, rfl⟩)
+    · exact Or.inr (Or.inr h)
+
+/-- **One iteration of `level_residual`'s batches' loop, honestly**, at `x = g^j`: the batch's positions and steps
+evaluated in order, its part stored. -/
+theorem lr1_iter {cols nhs hbits : ℕ} {rd : Reader} {P BD HS mu PARTS N : E} {D Pos : ℕ → E} {hsv : List E}
+    (hR : LrRead rd cols nhs hbits BD HS D hsv) {n j : ℕ} (hj : j < n)
+    (hpos : ∀ k < resBatch * n, LoadHolds rd P k (Pos k))
+    (hpr : ∀ i < n, ResPair rd PARTS i (lrPart (lrF cols nhs hbits D hsv mu) Pos i)) :
+    ∃ σ : Val, (osParams 7).map σ = [gen ^ j, N, P, BD, HS, mu, PARTS] ∧
+      AllOk (coreProgram.Rel rd) rd σ (lr1A cols nhs hbits ++ osLoopTailA ((lr1St cols nhs hbits).2.2.2 + 2)) ∧
+      σ (.n ((lr1St cols nhs hbits).2.2.2 + 2 + 2)) = gen ^ j * gen + N ∧
+      (.n ((lr1St cols nhs hbits).2.2.2 + 2 + 4) :: (List.range (7 - 1)).map fun i ↦ V.n (i + 1)).map σ =
+        gen ^ j * gen :: [N, P, BD, HS, mu, PARTS] := by
+  have hc1 := hR.c1
+  have hn1 := hR.n1
+  obtain ⟨hB, hBl⟩ := osBatchPow_ssaP 7 (by omega)
+  have hS1 : SsaP 7 ((osBatchPow 7).1 ++ [osMul (7 + batchLen) 2 (osBatchPow 7).2]) (7 + batchLen + 1) :=
+    hB.append (.mul le_rfl (by omega) hBl .nil)
+  obtain ⟨s1, s2, s3, s4⟩ := osResStep0_ssa (7 + batchLen) 3 0 4 0 (lrVo cols) cols nhs hbits 5 0
+    (7 + batchLen + 1) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  change SsaP _ (lr1S0 cols nhs hbits).1 (lr1S0 cols nhs hbits).2.2.2 at s1
+  change (lr1S0 cols nhs hbits).2.1 < (lr1S0 cols nhs hbits).2.2.2 at s2
+  change (lr1S0 cols nhs hbits).2.2.1 < (lr1S0 cols nhs hbits).2.2.2 at s3
+  change ∀ p o, (p, o) ∈ loadsOf (lr1S0 cols nhs hbits).1 → _ at s4
+  have hs1 := s1.le
+  obtain ⟨t1, t2, t3, t4⟩ := osResSteps_ssa (7 + batchLen) 3 0 4 0 (lrVo cols) cols nhs hbits 5 (by omega)
+    (by omega) (List.range resBatch).tail (lr1S0 cols nhs hbits).2.1 (lr1S0 cols nhs hbits).2.2.1
+    (lr1S0 cols nhs hbits).2.2.2 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  change SsaP _ (lr1St cols nhs hbits).1 (lr1St cols nhs hbits).2.2.2 at t1
+  change (lr1St cols nhs hbits).2.1 < (lr1St cols nhs hbits).2.2.2 at t2
+  change (lr1St cols nhs hbits).2.2.1 < (lr1St cols nhs hbits).2.2.2 at t3
+  change ∀ p o, (p, o) ∈ loadsOf (lr1St cols nhs hbits).1 → _ at t4
+  have ht1 := t1.le
+  set S0 := lr1S0 cols nhs hbits with hS0d
+  set St := lr1St cols nhs hbits with hStd
+  set y := 7 + batchLen with hy
+  set e := St.2.2.2 with he
+  have hM2 : SsaP e [osMul e 6 0, osMul (e + 1) e 0] (e + 2) :=
+    .mul le_rfl (by omega) (by omega) (.mul (by omega) (by omega) (by omega) .nil)
+  set A1 : List Stmt := (osBatchPow 7).1 ++ [osMul y 2 (osBatchPow 7).2] with hA1
+  set R : List Stmt := S0.1 ++ (St.1 ++ [osMul e 6 0, osMul (e + 1) e 0]) with hRd
+  have hRs : SsaP (y + 1) R (e + 2) := s1.append (t1.append hM2)
+  have hPure := hS1.append hRs
+  have hT : SsaP (e + 2) (osLoopTailA (e + 2)) (e + 2 + 5) :=
+    .const le_rfl (.mul (by omega) (by omega) (by omega) (.add (by omega) (by omega) (by omega)
+      (.const (by omega) (.mul (by omega) (by omega) (by omega) .nil))))
+  set v0 : ℕ → E := fun i ↦ [gen ^ j, N, P, BD, HS, mu, PARTS].getD i 0 with hv0
+  set M := rdMem rd with hM
+  set σP : ℕ → E := evalV M (fun _ ↦ 0) 7 v0 (A1 ++ R) with hσP
+  set σ : Val := fun v ↦ evalV M (fun _ ↦ 0) (e + 2) σP (osLoopTailA (e + 2)) v.idx with hσd
+  have hσ : ∀ i < e + 2, σ (.n i) = σP i := fun i hi ↦ hT.toSsa.keep σP i hi
+  have hv : ∀ i < 7, σ (.n i) = v0 i := fun i hi ↦ (hσ i (by omega)).trans (hPure.toSsa.keep v0 i hi)
+  have e0 : σ (.n 0) = gen ^ j := hv 0 (by omega)
+  have e2 : σ (.n 2) = P := hv 2 (by omega)
+  have e3 : σ (.n 3) = BD := hv 3 (by omega)
+  have e4 : σ (.n 4) = HS := hv 4 (by omega)
+  have e5 : σ (.n 5) = mu := hv 5 (by omega)
+  have e6 : σ (.n 6) = PARTS := hv 6 (by omega)
+  -- the batch's positions
+  have okA1 : AllOk (coreProgram.Rel rd) rd σ A1 :=
+    ssa_allOk (M := M) (Pt := fun _ ↦ 0) hS1.toSsa v0 σ
+      (fun i hi ↦ (hσ i (by omega)).trans (hS1.toSsa.evalV_lt hRs.toSsa v0 hi))
+      (hS1.sidesOk fun p o hpo ↦ by simp [hA1, loadsOf_append, osBatchPow_loads, loadsOf] at hpo)
+  have okA1' := okA1
+  simp only [hA1, allOk_append, allOk_cons, allOk_nil, and_true, stmtOk_atom, holds_mul, osMul] at okA1'
+  obtain ⟨hpw, m1⟩ := okA1'
+  have hX : σ (.n y) = P * gen ^ (resBatch * j) := by
+    rw [m1, osBatchPow_val _ hpw, e0, e2, ← pow_mul, Nat.mul_comm j]
+  have hQ : resBatch * j + resBatch ≤ resBatch * n := by
+    have : resBatch * (j + 1) ≤ resBatch * n := Nat.mul_le_mul_left _ hj
+    rw [Nat.mul_add, Nat.mul_one] at this; exact this
+  have hpq : ∀ i < resBatch, LoadHolds rd (σ (.n y)) i (Pos (resBatch * j + i)) := fun i hi ↦ by
+    rw [hX, loadHolds_mul_gen_pow]; exact hpos _ (by omega)
+  have hD' : ∀ s < cols, LoadHolds rd (σ (.n 3)) (0 + s) (D s) := fun s hs ↦ by
+    rw [e3, Nat.zero_add]; exact hR.rowD s hs
+  have hH' : ∀ c < nhs, LoadHolds rd (σ (.n 4)) (0 + c) (hsv.getD c 0) := fun c hc ↦ by
+    rw [e4, Nat.zero_add]; exact hR.high c hc
+  -- the pure part
+  have okP : AllOk (coreProgram.Rel rd) rd σ (A1 ++ R) := by
+    refine ssa_allOk (M := M) (Pt := fun _ ↦ 0) hPure.toSsa v0 σ (fun i hi ↦ hσ i hi) (hPure.sidesOk fun p o hpo ↦ ?_)
+    simp only [hA1, hRd, loadsOf_append, osBatchPow_loads, loadsOf, osMul, List.nil_append, List.append_nil,
+      List.mem_append] at hpo
+    rcases hpo with hpo | hpo
+    · rcases s4 p o hpo with ⟨rfl, rfl⟩ | ⟨rfl, s', hs', rfl⟩ | ⟨rfl, c', hc', rfl⟩
+      · exact (rdMem_of (hpq 0 (by decide))).2
+      · exact (rdMem_of (hD' s' hs')).2
+      · exact (rdMem_of (hH' c' hc')).2
+    · rcases t4 p o hpo with ⟨rfl, ho⟩ | ⟨rfl, s', hs', rfl⟩ | ⟨rfl, c', hc', rfl⟩
+      · exact (rdMem_of (hpq o (List.mem_range.mp (List.mem_of_mem_tail ho)))).2
+      · exact (rdMem_of (hD' s' hs')).2
+      · exact (rdMem_of (hH' c' hc')).2
+  simp only [hRd, allOk_append] at okP
+  obtain ⟨-, hs0, hst, okM2⟩ := okP
+  have okM2' := okM2
+  simp only [allOk_cons, allOk_nil, and_true, stmtOk_atom, holds_mul, osMul] at okM2'
+  obtain ⟨m2, m3⟩ := okM2'
+  -- the batch's chains
+  obtain ⟨p0, hp0, hv0'⟩ := osResStep0_val (σ := σ) hc1 hn1 hR.b3 hR.bn hD' hR.len hH' hs0
+  obtain ⟨ps, hF, hvs⟩ := osResSteps_val (σ := σ) hc1 hn1 hR.b3 hR.bn hD' hR.len hH' _ _ _ _ hst
+  have hF' : List.Forall₂ (fun j p ↦ LoadHolds rd (σ (.n y)) j p) (List.range resBatch) (p0 :: ps) := by
+    rw [show List.range resBatch = 0 :: (List.range resBatch).tail by decide]
+    exact .cons hp0 hF
+  obtain ⟨hpl, hpF⟩ := forall₂_range_to _ _ hF'
+  have eps : p0 :: ps = (List.range resBatch).map fun i ↦ Pos (resBatch * j + i) := by
     refine List.ext_getElem (by simp [hpl]) fun i h1 h2 ↦ ?_
     simp only [List.getElem_map, List.getElem_range]
     have := hpF i (by omega)
-    rw [List.getD_eq_getElem _ _ h1, ey] at this
-    exact loadHolds_unique this (hp i (by simpa using h2))
-  rw [show resBatch * (j + 1) = resBatch * j + resBatch by ring, resAt_add, ← eps, ← hs]
-  unfold lr1St
-  rw [hres, e6, hb _ (by omega), hb _ (by omega)]
-  rfl
+    rw [List.getD_eq_getElem _ _ h1] at this
+    exact loadHolds_unique this (hpq i (by simpa using h2))
+  have hfold : (σ (.n St.2.1), σ (.n St.2.2.1)) = lrPart (lrF cols nhs hbits D hsv mu) Pos j := by
+    have h1 : (σ (.n St.2.1), σ (.n St.2.2.1)) =
+        (p0 :: ps).foldl (lrF cols nhs hbits D hsv mu) (0, 0) := by
+      refine hvs.trans ?_
+      rw [e5]
+      change resFold _ _ mu (σ (.n S0.2.1), σ (.n S0.2.2.1)) ps = _
+      rw [show (σ (.n S0.2.1), σ (.n S0.2.2.1)) = _ from hv0', e5]
+      rfl
+    rw [h1, eps]
+    rfl
+  have hPa : σ (.n (e + 1)) = PARTS * gen ^ (2 * j) := by rw [m3, m2, e6, e0]; ring
+  have hp := hpr j hj
+  have okW : AllOk (coreProgram.Rel rd) rd σ [osLd St.2.1 (e + 1) 0, osLd St.2.2.1 (e + 1) 1] := by
+    simp only [allOk_cons, allOk_nil, and_true, stmtOk_atom, holds_load, osLd]
+    rw [hPa, loadHolds_mul_gen_pow, loadHolds_mul_gen_pow, show σ (.n St.2.1) = _ from congrArg Prod.fst hfold,
+      show σ (.n St.2.2.1) = _ from congrArg Prod.snd hfold, Nat.add_zero]
+    exact ⟨hp.1, hp.2⟩
+  -- the tail
+  have okT := ssa_allOk hT.toSsa σP σ (fun i _ ↦ rfl)
+    (hT.sidesOk (C := coreProgram.Rel rd) (rd := rd) fun p o hpo ↦ by simp [osLoopTailA, loadsOf] at hpo)
+  obtain ⟨tr2, tr4⟩ := osLoopTailA_val okT
+  refine ⟨σ, ?_, ?_, ?_, ?_⟩
+  · simp only [osParams, List.range_succ, List.range_zero, List.map_cons, List.map_nil,
+      List.nil_append, List.cons_append]
+    rw [hv 0 (by omega), hv 1 (by omega), hv 2 (by omega), hv 3 (by omega), hv 4 (by omega),
+      hv 5 (by omega), hv 6 (by omega)]
+    rfl
+  · have h := allOk_append.mpr ⟨allOk_append.mpr ⟨allOk_append.mpr ⟨allOk_append.mpr ⟨okA1, hs0⟩, hst⟩,
+      allOk_append.mpr ⟨okM2, okW⟩⟩, okT⟩
+    convert h using 2
+    simp only [lr1A, hA1, hStd, hS0d, List.append_assoc, List.cons_append, List.nil_append]
+    rfl
+  · rw [tr2, hv 0 (by omega), hv 1 (by omega)]; rfl
+  · simp only [List.range_succ, List.range_zero, List.map_cons, List.map_nil, List.nil_append,
+      List.cons_append, Nat.zero_add, tr4]
+    rw [hv 0 (by omega), hv 1 (by omega), hv 2 (by omega), hv 3 (by omega), hv 4 (by omega),
+      hv 5 (by omega), hv 6 (by omega)]
+    rfl
+
+/-- **`level_residual`'s batches' loop holds at its honest arguments**: entered at `1` with the bound `g^n`, on
+memory holding the positions and the batches' parts. -/
+theorem lrLoop1_complete {name : FnId} {cols nhs hbits : ℕ}
+    (hfn : FnIs name (osParams 7) (lrLoop1Body cols nhs hbits name)) {rd : Reader} {P BD HS mu PARTS : E}
+    {D Pos : ℕ → E} {hsv : List E} (hR : LrRead rd cols nhs hbits BD HS D hsv) {n : ℕ} (hn0 : 0 < n)
+    (hpos : ∀ k < resBatch * n, LoadHolds rd P k (Pos k))
+    (hpr : ∀ i < n, ResPair rd PARTS i (lrPart (lrF cols nhs hbits D hsv mu) Pos i)) :
+    1 + gen ^ n ≠ 0 → coreProgram.Rel rd name [1, gen ^ n, P, BD, HS, mu, PARTS] [] := by
+  obtain ⟨fn, hf, hps, hb⟩ := hfn
+  rw [lrLoop1Body_split] at hb
+  exact (loop_complete (rd := rd) hf (lr1A_flat cols nhs hbits) hb (N := gen ^ n)
+    (rest := [P, BD, HS, mu, PARTS]) hn0 rfl fun j hj ↦ by
+      obtain ⟨σ, e1, e2, e3, e4⟩ := lr1_iter (N := gen ^ n) hR hj hpos hpr
+      exact ⟨σ, by rw [hps]; exact e1, e2, e3, e4⟩).2
+
+/-- **One iteration of the parts' fold, honestly**, at `x = g^j`. -/
+theorem lrFold_iter {Pc Hc : E → E} {mu : E} {rd : Reader} {CH PARTS N : E} {Pos : ℕ → E} {n j : ℕ}
+    (hj : j < n) (hrc : ∀ i ≤ n, ResPair rd CH i (resAt (resStep Pc Hc mu) (0, 0) Pos (resBatch * i)))
+    (hpr : ∀ i < n, ResPair rd PARTS i (lrPart (resStep Pc Hc mu) Pos i)) :
+    ∃ σ : Val, (osParams 5).map σ = [gen ^ j, N, CH, PARTS, mu ^ resBatch] ∧
+      AllOk (coreProgram.Rel rd) rd σ (lrFA ++ osLoopTailA 17) ∧ σ (.n (17 + 2)) = gen ^ j * gen + N ∧
+      (.n (17 + 4) :: (List.range (5 - 1)).map fun i ↦ V.n (i + 1)).map σ =
+        gen ^ j * gen :: [N, CH, PARTS, mu ^ resBatch] := by
+  set x := gen ^ j with hx
+  set m := mu ^ resBatch with hm
+  set a := resAt (resStep Pc Hc mu) (0, 0) Pos (resBatch * j) with ha
+  set b := lrPart (resStep Pc Hc mu) Pos j with hb
+  have hc0 := hrc j hj.le
+  have hc1 := hrc (j + 1) hj
+  have hp := hpr j hj
+  rw [lrPart_step, ← ha, ← hb, ← hm] at hc1
+  have hC : CH * x * x = CH * gen ^ (2 * j) := by rw [hx]; ring
+  have hP : PARTS * x * x = PARTS * gen ^ (2 * j) := by rw [hx]; ring
+  have l0 : LoadHolds rd (CH * x * x) 0 a.1 := by rw [hC, loadHolds_mul_gen_pow]; exact hc0.1
+  have l1 : LoadHolds rd (CH * x * x) 1 a.2 := by rw [hC, loadHolds_mul_gen_pow]; exact hc0.2
+  have l2 : LoadHolds rd (CH * x * x) 2 (a.1 * m + b.1) := by
+    rw [hC, loadHolds_mul_gen_pow]; exact hc1.1
+  have l3 : LoadHolds rd (CH * x * x) 3 (a.2 * m + b.2) := by
+    rw [hC, loadHolds_mul_gen_pow]; exact hc1.2
+  have p0 : LoadHolds rd (PARTS * x * x) 0 b.1 := by rw [hP, loadHolds_mul_gen_pow]; exact hp.1
+  have p1 : LoadHolds rd (PARTS * x * x) 1 b.2 := by rw [hP, loadHolds_mul_gen_pow]; exact hp.2
+  refine ⟨lrFoldVal [x, N, CH, PARTS, m, CH * x, CH * x * x, PARTS * x, PARTS * x * x, a.1, a.1 * m, b.1,
+    a.1 * m + b.1, a.2, a.2 * m, b.2, a.2 * m + b.2, gw 1, x * gw 1, x * gw 1 + N, gw 1, x * gw 1], rfl, ?_, ?_, rfl⟩
+  · simp only [lrFA, osLoopTailA, List.cons_append, List.nil_append, allOk_cons, allOk_nil, and_true, stmtOk_atom,
+      holds_mul, holds_load, holds_add, holds_const, osMul, osLd, osAdd, osCst]
+    exact ⟨rfl, rfl, rfl, rfl, l0, rfl, p0, rfl, l2, l1, rfl, p1, rfl, l3, rfl, rfl, rfl, rfl, rfl⟩
+  · show x * gw 1 + N = x * gen + N
+    rw [gw_eq (by decide), pow_one]
+
+/-- **The parts' fold holds at its honest arguments**: entered at `1` with the bound `g^n`, on memory holding the
+chains after each batch and the batches' parts. -/
+theorem lrFold_complete {name : FnId} (hfn : FnIs name (osParams 5) (lrFoldBody name)) {Pc Hc : E → E} {mu : E}
+    {rd : Reader} {CH PARTS : E} {Pos : ℕ → E} {n : ℕ} (hn0 : 0 < n)
+    (hrc : ∀ i ≤ n, ResPair rd CH i (resAt (resStep Pc Hc mu) (0, 0) Pos (resBatch * i)))
+    (hpr : ∀ i < n, ResPair rd PARTS i (lrPart (resStep Pc Hc mu) Pos i)) :
+    1 + gen ^ n ≠ 0 → coreProgram.Rel rd name [1, gen ^ n, CH, PARTS, mu ^ resBatch] [] := by
+  obtain ⟨fn, hf, hps, hb⟩ := hfn
+  rw [lrFoldBody_split] at hb
+  exact (loop_complete (rd := rd) hf lrFA_flat hb (N := gen ^ n) (rest := [CH, PARTS, mu ^ resBatch]) hn0 rfl
+    fun j hj ↦ by
+      obtain ⟨σ, e1, e2, e3, e4⟩ := lrFold_iter (N := gen ^ n) hj hrc hpr
+      exact ⟨σ, by rw [hps]; exact e1, e2, e3, e4⟩).2
 
 /-- The rest's loop's block. -/
 def lr2Blk (cols nhs hbits : ℕ) : List Stmt :=

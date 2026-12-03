@@ -22,7 +22,7 @@ the cap check (`verify_merkle_cap`) holds and whose parent is flagged reaches th
 cap's) passes `openOne`. `queries_open`: `opening_queries`' meaning with its queries `ws` named
 (`MeaningOpeningQueriesW`), over a checked cap and at positions the decodes wrote, gives the
 openings `ws.map (toOpening …)` at the positions `qs`, each passing `openOne`, the rounds read
-from `coefs` and the chain of the folds returned.
+from `coefs` and, at a non-final level, the folds written to the terms.
 -/
 
 namespace LeanVM.Guest.B1.Whir
@@ -206,12 +206,12 @@ theorem winPos_unique {p : E} {d cd q q' : ℕ} (hcd : cd ≤ 8) (hq : q < 2 ^ d
 /-- **A level's queries, opened** (`opening_queries` over a checked cap of depth `cd`, its cap and
 flags offset past the levels above the leaves): the openings `ws.map (toOpening …)` sit at the
 positions `qs` and pass `openOne` against the root; the rounds and the final coefficients the
-meaning reads; each query's fold. -/
+meaning reads; each query's fold, at a non-final level in the terms. -/
 theorem queries_open {sh : OqShape} {cd : ℕ}
-    {cap flags capL flagsL lamInv coefs hs positions qptrs nG oddG r0 r1 : E}
+    {cap flags capL flagsL coefs hs positions qptrs terms nG oddG r0 r1 : E}
     {rets : List E} {root : Digest256} {ws : List QW} {N0 odd0 Q : ℕ}
     (hm : MeaningOpeningQueriesW sh cd rd ws
-      [capL, flagsL, lamInv, coefs, hs, positions, qptrs, nG, oddG] rets)
+      [capL, flagsL, coefs, hs, positions, qptrs, terms, nG, oddG] rets)
     (hcapL : capL = cap * gen ^ (2 ^ (cd + 1))) (hflagsL : flagsL = flags * gen ^ (2 ^ (cd - 1)))
     (hcap : MeaningVerifyMerkleCap cd rd [cap, flags] [r0, r1])
     (hroot : (r0, r1) = digestHalves root) (hcd : 2 ≤ cd) (hcd8 : cd ≤ 8) (hb1 : sh.base ≤ 1)
@@ -230,16 +230,14 @@ theorem queries_open {sh : OqShape} {cd : ℕ}
       (∀ k < Q, (ws.getD k default).1 = qs.getD k 0) ∧
       (sh.final = 1 → ∀ k < Q, qwFold sh.base rounds (ws.getD k default) =
         novelSum hsv (wsChain (sh.vs.map K.ofBits) (eOfNat (qs.getD k 0))) sh.nHs sh.hsBits) ∧
-      (sh.final = 1 → rets = [0]) ∧
-      (sh.final ≠ 1 → rets = [oqChain odd0 sh.base lamInv
-        (fun k ↦ qwFold sh.base rounds (ws.getD k default)) N0]) := by
-  obtain ⟨N, hN, hnG', odd, hodd, hoddG', hwl, rounds, hsv, hrl, hhl, hall, hret⟩ := hm
+      (sh.final ≠ 1 → ∀ k < Q, LoadHolds rd terms k (qwFold sh.base rounds (ws.getD k default))) := by
+  obtain ⟨N, hN, hnG', odd, hodd, hoddG', hwl, rounds, hsv, hrl, hhl, hall, hterms, -⟩ := hm
   have hNN : N = N0 := gen_pow_inj hN hN0 (hnG'.symm.trans hnG)
   subst hNN
   have hoo : odd = odd0 := gen_pow_inj (lt_of_le_of_lt (le_trans hodd hb1) (by norm_num))
     (lt_of_le_of_lt hodd0 (by norm_num)) (hoddG'.symm.trans hoddG)
   subst hoo
-  rw [hQ] at hwl hall
+  rw [hQ] at hwl hall hterms
   have hql : (ws.map (toOpening rd cap cd (sh.pd + cd))).length = Q := by rw [List.length_map, hwl]
   have hqs' : ∀ k < Q, (ws.getD k default).1 = qs.getD k 0 := by
     intro k hk
@@ -253,7 +251,7 @@ theorem queries_open {sh : OqShape} {cd : ℕ}
     intro k hk
     rw [List.getElem_map, List.getD_eq_getElem _ _ (by rw [hwl]; exact hk)]
   refine ⟨rounds, hsv, hrl, hhl, (hall 0 hQpos).1, (hall 0 hQpos).2.1, hql, fun k hk ho ↦ ?_, ?_, hqs',
-    fun hf k hk ↦ ?_, fun hf ↦ ?_, fun hf ↦ ?_⟩
+    fun hf k hk ↦ ?_, hterms⟩
   · have hkq : k < Q := by rw [hql] at ho; exact ho
     obtain ⟨-, -, -, hlt, -, hop, -⟩ := hall k hkq
     obtain ⟨hrow, hsl, h0, h1, hfl⟩ := hop
@@ -276,10 +274,6 @@ theorem queries_open {sh : OqShape} {cd : ℕ}
     rw [List.getD_eq_getElem _ _ (by rw [hwl]; exact hk), List.getD_eq_getElem _ _ h2] at e
     simpa [toOpening] using e
   · rw [← hqs' k hk]; exact (hall k hk).2.2.2.2.2.2 hf
-  · simpa [hf] using hret
-  · simp only [hf, ↓reduceIte] at hret
-    obtain ⟨-, -, h⟩ := hret
-    exact h
 
 end
 end LeanVM.Guest.B1.Whir

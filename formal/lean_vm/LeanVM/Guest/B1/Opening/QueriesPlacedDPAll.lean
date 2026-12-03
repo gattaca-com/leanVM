@@ -27,23 +27,23 @@ open LeanVM.Guest.B1.Main (MemL RegionL)
 /-- **`opening_queries`, the specialization `name` of the shape `s`, is `CompleteAtEP`** by a tree
 of exactly `oqBound` words, popping its queries' rows and siblings in order. -/
 def OqCompleteDEP (fs : FnId → ℕ) (cert : FnId → V → ℕ) (name loop : FnId) (s : Oq) : Prop :=
-  ∀ (κ : ℕ) (Lin : Main.Layout) (N cd odd : ℕ) (ecap eflags ecoefs ehs epos eqp : ℕ) (lamInv : E)
+  ∀ (κ : ℕ) (Lin : Main.Layout) (N cd odd : ℕ) (ecap eflags ecoefs ehs epos eqp eterms : ℕ)
     (rounds : List FoldRound) (hsv : List E) (eb qs : ℕ → ℕ) (rows : ℕ → List K)
     (sibs : ℕ → List Digest256), 1 ≤ cd → odd ≤ s.base → N + 1 < ordG → rounds.length = s.folds →
     (s.final = 1 → hsv.length = s.nHs) →
     OqStatic s cd rounds hsv qs rows sibs (oqCount odd s.base N) →
-    OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eb qs (oqCount odd s.base N) →
+    OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eterms eb qs (oqCount odd s.base N) →
     (∀ rd, LowDef κ rd → MemL rd Lin →
       OqLinMem rd s cd (ofK (Parameters.addressOfIndex ecap)) (ofK (Parameters.addressOfIndex eflags))
         (ofK (Parameters.addressOfIndex ecoefs)) (ofK (Parameters.addressOfIndex ehs))
-        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp)) rounds hsv eb
-        qs rows sibs (oqCount odd s.base N)) →
+        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp))
+        (ofK (Parameters.addressOfIndex eterms)) rounds hsv eb qs rows sibs (oqCount odd s.base N)) →
     CompleteAtEP fs cert κ name Lin
-      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags), lamInv,
+      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags),
         ofK (Parameters.addressOfIndex ecoefs), ofK (Parameters.addressOfIndex ehs),
-        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp), gen ^ N, gen ^ odd]
-      (Returns [if s.final = 1 then 0 else
-        oqChain odd s.base lamInv (fun k ↦ foldRow (lanesOf s.base (rows k)) (K.ofBits (qs k)) rounds) N])
+        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp),
+          ofK (Parameters.addressOfIndex eterms), gen ^ N, gen ^ odd]
+      (Returns [])
       (oqBound fs name loop N) (fun _ => oqPops s (oqW qs rows sibs) (oqCount odd s.base N))
 
 /-- **Every deployed `opening_queries` is `CompleteAtEP`.** -/
@@ -52,7 +52,7 @@ theorem opening_queries_completeAtEP (fs : FnId → ℕ) (cert : FnId → V → 
   intro p hp
   obtain ⟨fm, fl, hfm, hpm, hbm, hfl, hpl, hbl⟩ := oqFns_all p hp
   obtain ⟨hs, hfin, hb⟩ := oqSide_all p hp
-  intro κ Lin N cd odd ecap eflags ecoefs ehs epos eqp lamInv rounds hsv eb qs rows sibs hcd hodd hN hrl
+  intro κ Lin N cd odd ecap eflags ecoefs ehs epos eqp eterms rounds hsv eb qs rows sibs hcd hodd hN hrl
     hhl hst hreg hmem
   unfold oqBound
   have hbb : p.2.2.oq.base = p.2.2.base := rfl

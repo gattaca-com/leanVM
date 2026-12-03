@@ -16,7 +16,7 @@ An iteration's body is flat: its atoms and its path's `match`es of quiet arms (`
 holding statement by statement (`BlockOk`) walks (`walk_flatM`) with every event holding.
 `oqLoop1A_ok`, `oqLoop0A_ok`: its atoms by kind, its loads through the challenges, the final
 coefficients, the positions, the window pointers and windows, the flags, the cap leaves and the
-chain; no `frameAddr`, no `HeapBuf`, no call.
+terms; no `frameAddr`, no `HeapBuf`, no call.
 -/
 
 namespace LeanVM.Guest.B1
@@ -124,12 +124,11 @@ theorem oqGuardA_ok {L : V → ℕ → Prop} {F : V → List V → Prop} (g : �
 /-! ## A level-0 iteration's atoms by kind -/
 
 /-- The loads of a level-0 iteration: its queries', the points and the window pointers at
-`positions·x²`, `qptrs·x²` offsets `0`, `1`, the chain (non-final levels). -/
+`positions·x²`, `qptrs·x²` offsets `0`, `1`, the terms' writes (non-final levels). -/
 def OqIt1L (s : Oq) (p : V) (off : ℕ) : Prop :=
-  OqQLoad s (.n oqCoefs) (.n oqHs) (.n 14) (oqCh s 15 true) p off ∨
+  OqQLoad s (.n oqCoefs) (.n oqHs) (.n 13) (oqCh s 14 true) p off ∨
     OqQLoad s (.n oqCoefs) (.n oqHs) (.n (oqE1 s + 1)) (oqCh s (oqE1 s + 2) false) p off ∨
-    (p = .n 11 ∧ off < 2) ∨ (p = .n 12 ∧ off < 2) ∨ (s.final ≠ 1 ∧ p = .n (oqC1 s) ∧ off = 0) ∨
-    (s.final ≠ 1 ∧ p = .n (oqC1 s + 6) ∧ off = 1)
+    (p = .n 10 ∧ off < 2) ∨ (p = .n 11 ∧ off < 2) ∨ (s.final ≠ 1 ∧ p = .n (oqC1 s) ∧ off < 2)
 
 theorem oqLoop1A_ok (s : Oq) : AtomsOk (AtomKind (OqIt1L s) fun _ _ ↦ False) (oqLoop1A s) := by
   unfold oqLoop1A
@@ -148,19 +147,16 @@ theorem oqLoop1A_ok (s : Oq) : AtomsOk (AtomKind (OqIt1L s) fun _ _ ↦ False) (
   · split
     · exact atomsOk_nil
     · rename_i h
-      exact atomsOk_cons trivial (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, rfl, rfl⟩)))))
-        (atomsOk_cons trivial (atomsOk_cons trivial (atomsOk_cons trivial (atomsOk_cons trivial
-        (atomsOk_cons trivial (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h, rfl, rfl⟩)))))
-        atomsOk_nil)))))))
+      exact atomsOk_cons trivial (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inr ⟨h, rfl, by omega⟩))))
+        (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inr ⟨h, rfl, by omega⟩)))) atomsOk_nil))
 
 /-! ## A deeper iteration's atoms by kind -/
 
 /-- The loads of a deeper iteration: its query's, its point `positions[x]`, its window pointer
-`qptrs[x]`, the chain (non-final levels). -/
+`qptrs[x]`, the term's write (non-final levels). -/
 def OqIt0L (s : Oq) (p : V) (off : ℕ) : Prop :=
-  OqQLoad s (.n oqCoefs) (.n oqHs) (.n 13) (oqCh s 14 true) p off ∨ (p = .n 10 ∧ off = 0) ∨
-    (p = .n 12 ∧ off = 0) ∨ (s.final ≠ 1 ∧ p = .n (oqC0 s) ∧ off = 0) ∨
-    (s.final ≠ 1 ∧ p = .n (oqC0 s + 4) ∧ off = 1)
+  OqQLoad s (.n oqCoefs) (.n oqHs) (.n 12) (oqCh s 13 true) p off ∨ (p = .n 9 ∧ off = 0) ∨
+    (p = .n 11 ∧ off = 0) ∨ (s.final ≠ 1 ∧ p = .n (oqC0 s) ∧ off = 0)
 
 theorem oqLoop0A_ok (s : Oq) : AtomsOk (AtomKind (OqIt0L s) fun _ _ ↦ False) (oqLoop0A s) := by
   unfold oqLoop0A
@@ -173,9 +169,7 @@ theorem oqLoop0A_ok (s : Oq) : AtomsOk (AtomKind (OqIt0L s) fun _ _ ↦ False) (
   · split
     · exact atomsOk_nil
     · rename_i h
-      exact atomsOk_cons trivial (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inl ⟨h, rfl, rfl⟩))))
-        (atomsOk_cons trivial (atomsOk_cons trivial (atomsOk_cons trivial
-        (atomsOk_cons (Or.inr (Or.inr (Or.inr (Or.inr ⟨h, rfl, rfl⟩)))) atomsOk_nil)))))
+      exact atomsOk_cons trivial (atomsOk_cons (Or.inr (Or.inr (Or.inr ⟨h, rfl, rfl⟩))) atomsOk_nil)
 
 end
 end LeanVM.Guest.B1

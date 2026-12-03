@@ -955,7 +955,7 @@ def loopsOf (body : List Core.Stmt) : List String :=
 (`Glob.sem`, `WalkTags.lean`): the exponent table (tag `0`) at `verify_sub`'s argument 4 and at
 `__loop4_main`'s argument 14, which passes it on; the windows of `opening_queries`' inline walk,
 keyed by its path depth `pd` (`oqTag`): deeper, on its window pointers and iteration count
-(arguments 6 and 7, `WinWalkP` from `1`), at level 0 on those and `odd_g` (argument 8,
+(arguments 5 and 7, `WinWalkP` from `1`), at level 0 on those and `odd_g` (argument 8,
 `OqStartP` for both `odd`'s, and `tagOdd` on `odd_g`), and at its loop's `[t, x, N]` (arguments 3,
 0, 1: `WinWalkP`, `WinWalk2P` at level 0), with `x ≠ N` (`Check.tagNe`); `level_queries`' window
 pointers (argument 5, `lqTag`), which it hands `opening_queries` with its iteration count and
@@ -969,8 +969,8 @@ def semTab (P : List Core.Fn) : Std.HashMap String (List (ℕ × List ℕ)) := I
     let name := fnName cf.id
     if let some (base, pd) := oqParams name then
       m := m.insert name (if base == 1 then
-          [(oqTag 3 0 pd, [8, 9, 10]), (oqTag 3 1 pd, [8, 9, 10]), (tagOdd, [10])]
-        else [(oqTag 2 0 pd, [8, 9])])
+          [(oqTag 3 0 pd, [7, 9, 10]), (oqTag 3 1 pd, [7, 9, 10]), (tagOdd, [10])]
+        else [(oqTag 2 0 pd, [7, 9])])
       for g in loopsOf cf.body do
         m := m.insert g [(oqTag (if base == 1 then 1 else 0) 0 pd, [5, 2, 3]), (Check.tagNe, [2, 3])]
     -- `open_stacked`'s window table `tabs` (argument 10, cell 12), which its grinds read and its

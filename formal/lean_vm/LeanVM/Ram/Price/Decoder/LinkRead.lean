@@ -294,7 +294,7 @@ theorem deferOfCells_le (cs : List E) :
 
 theorem isFunctionIndex_le (j : ℕ) : Auto.LeanVM.Guest.Fast.isFunctionIndex.c0.price j ≤ 200 := by
   have := op_lt_le_word (a := j) (b := 1) (by decide)
-  have := op_lt_le_word_left (a := 983) (b := j) (by decide)
+  have := op_lt_le_word_left (a := core_count%) (b := j) (by decide)
   rw [Auto.LeanVM.Guest.Fast.isFunctionIndex.c0.price_eq]
   split <;> link_norm <;> link_omega
 

@@ -31,24 +31,24 @@ theorem oqIter0_relAtInP (hP : coreProgram.Wf) (fs : FnId → ℕ) (cert : FnId 
     {s : Oq} (hs : s.RowShape) (hfin : s.FinOk) {loop : FnId} {fl : Fn}
     (hfl : coreProgram.find? loop = some fl) (hpl : fl.params = oqLoopParams)
     (hbl : fl.body = oqLoop0T s loop) (hlp : coreProgram.loop loop = true)
-    {rd : Reader} {R : ℕ → Prop} {fp c Bt m cd j : ℕ} {N positions qptrs cap flags coefs hsp ch mu : E}
-    {rounds : List FoldRound} {hsv : List E} {w : QW} {bp v : E} {kn : List Pop}
-    (H : OqIt0Ok rd R s cd j positions qptrs cap flags coefs hsp ch mu rounds hsv w bp v)
+    {rd : Reader} {R : ℕ → Prop} {fp c Bt m cd j : ℕ} {N positions qptrs cap flags coefs hsp terms : E}
+    {rounds : List FoldRound} {hsv : List E} {w : QW} {bp : E} {kn : List Pop}
+    (H : OqIt0Ok rd R s cd j positions qptrs cap flags coefs hsp terms rounds hsv w bp)
     (hK : IsInK (gen ^ j * gen + N))
     (htail : if gen ^ j * gen + N ≠ 0 then
       RelAtInCP coreProgram fs cert rd R (fun _ => False) (fp + fs loop) c Bt m loop
-        [gen ^ j * gen, N, positions, qptrs, cap, flags, coefs, hsp, ch, mu] [] kn
+        [gen ^ j * gen, N, positions, qptrs, cap, flags, coefs, hsp, terms] [] kn
       else Bt = fs (tailKey loop) ∧ m = 0 ∧ kn = []) :
     RelAtInCP coreProgram fs cert rd R (fun _ => False) fp c (fs loop + Bt) m loop
-      [gen ^ j, N, positions, qptrs, cap, flags, coefs, hsp, ch, mu] []
+      [gen ^ j, N, positions, qptrs, cap, flags, coefs, hsp, terms] []
       (oqQE s w ++ kn) := by
-  set D := oqQD s cd 14 true 0 bp cap flags rounds hsv w with hD
-  set args : List E := [gen ^ j, N, positions, qptrs, cap, flags, coefs, hsp, ch, mu] with hargs
-  obtain ⟨σ, hσ⟩ : ∃ σ : Val, ∀ w : V, σ w = oqIter0F s args D v w.idx :=
+  set D := oqQD s cd 13 true 0 bp cap flags rounds hsv w with hD
+  set args : List E := [gen ^ j, N, positions, qptrs, cap, flags, coefs, hsp, terms] with hargs
+  obtain ⟨σ, hσ⟩ : ∃ σ : Val, ∀ w : V, σ w = oqIter0F s args D w.idx :=
     ⟨_, fun _ ↦ rfl⟩
-  obtain ⟨hpar, hA, hv1, e10, e12, e13, eCh, eG2, eG4⟩ :=
-    oqIter0_at (σ := σ) hs hfin H.ok H.x H.b H.chv (fun _ ↦ hσ _)
-  have eP : ∀ i < 10, σ (.n i) = args.getD i 0 := by
+  obtain ⟨hpar, hA, hv1, e9, e11, e12, eT, eG2, eG4⟩ :=
+    oqIter0_at (σ := σ) hs hfin H.ok H.x H.b H.tv (fun _ ↦ hσ _)
+  have eP : ∀ i < 9, σ (.n i) = args.getD i 0 := by
     intro i hi
     have := congrArg (·.getD i 0) hpar
     simp only [oqLoopParams] at this
@@ -90,11 +90,11 @@ theorem oqIter0_relAtInP (hP : coreProgram.Wf) (fs : FnId → ℕ) (cert : FnId 
       · rw [he]; split <;> trivial
   -- the pops
   have hps : splice rd σ es ([] ++ [kn]) = oqQE s w ++ kn := by
-    have hx : SplicePops rd σ pre ([] ++ [kn]) (queryPops σ s 14 true ++ kn) :=
+    have hx : SplicePops rd σ pre ([] ++ [kn]) (queryPops σ s 13 true ++ kn) :=
       (SplicePops.of_fallPops (oqLoop0A_fallPops s (D.winSel hv1))).append
         (SplicePops.callIf _ _ _ kn)
     rw [splice_of_body hbody hx (show walk σ [.ret []] = .ret [] [] by simp [walk, walk1, Out.seq]) rfl hw,
-      show queryPops σ s 14 true = queryPops σ D.s D.b D.emit from rfl, D.queryPops_vals hv1, oqQE_eq]
+      show queryPops σ s 13 true = queryPops σ D.s D.b D.emit from rfl, D.queryPops_vals hv1, oqQE_eq]
     simp [evPops]
   have inR : ∀ A, OqIn R A → ∃ i, A = Parameters.addressOfIndex i ∧
       (ownData cert fp c loop (allocs σ es) es i ∨ R i ∨ False ∨
@@ -112,10 +112,10 @@ theorem oqIter0_relAtInP (hP : coreProgram.Wf) (fs : FnId → ℕ) (cert : FnId 
   · -- the tail
     rw [hallocs, List.sum_nil, Nat.add_zero, Nat.add_zero]
     have hargs' : (oqNextArgs (oqG0 s)).map σ =
-        [gen ^ j * gen, N, positions, qptrs, cap, flags, coefs, hsp, ch, mu] := by
+        [gen ^ j * gen, N, positions, qptrs, cap, flags, coefs, hsp, terms] := by
       simp only [oqNextArgs, List.map_cons, List.map_nil, eG4, eP 1 (by omega), eP 2 (by omega),
         eP 3 (by omega), eP 4 (by omega), eP 5 (by omega), eP 6 (by omega), eP 7 (by omega),
-        eP 8 (by omega), eP 9 (by omega)]
+        eP 8 (by omega)]
       rfl
     by_cases ht : gen ^ j * gen + N ≠ 0
     · simp only [ht, ne_eq, not_false_eq_true, ↓reduceIte] at htail
@@ -134,13 +134,12 @@ theorem oqIter0_relAtInP (hP : coreProgram.Wf) (fs : FnId → ℕ) (cert : FnId 
     obtain ⟨⟨p, off⟩, hq, rfl⟩ := List.mem_map.mp hAl
     rw [hpre, List.filterMap_append] at hq
     rcases List.mem_append.mp hq with hq | hq
-    · rcases hok.load hq with hl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hf, rfl, rfl⟩ | ⟨hf, rfl, rfl⟩
-      · exact inR _ (oqQLoad_in (d := D) hv1 (coefs := .n oqCoefs) (hs := .n oqHs) (bp := .n 13)
-          (by rw [eP 6 (by omega), eP 7 (by omega), e13]; exact H.reg) hl)
-      · rw [e10]; exact inR _ H.rp
-      · rw [e12]; exact inR _ H.rq
-      · rw [(eCh hf).1]; exact inR _ (H.rc hf 0 (by omega))
-      · rw [(eCh hf).2]; exact inR _ (H.rc hf 1 (by omega))
+    · rcases hok.load hq with hl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hf, rfl, rfl⟩
+      · exact inR _ (oqQLoad_in (d := D) hv1 (coefs := .n oqCoefs) (hs := .n oqHs) (bp := .n 12)
+          (by rw [eP 6 (by omega), eP 7 (by omega), e12]; exact H.reg) hl)
+      · rw [e9]; exact inR _ H.rp
+      · rw [e11]; exact inR _ H.rq
+      · rw [eT hf]; exact inR _ (H.rt hf)
     · simp [hca, stmtLoad?] at hq
 
 /-- **The deeper loop, placed, with its pops**: entered at `g^0`, its frames at `fp` and its last
@@ -150,18 +149,18 @@ theorem oqLoop0_relAtInP (hP : coreProgram.Wf) (fs : FnId → ℕ) (cert : FnId 
     (hfl : coreProgram.find? loop = some fl) (hpl : fl.params = oqLoopParams)
     (hbl : fl.body = oqLoop0T s loop) (hlp : coreProgram.loop loop = true)
     {rd : Reader} {R : ℕ → Prop} {fp N cd : ℕ} (hN : N < ordG)
-    {positions qptrs cap flags coefs hsp ch mu : E} {rounds : List FoldRound} {hsv : List E}
-    {w : ℕ → QW} {bp v : ℕ → E}
-    (hit : ∀ j < N, OqIt0Ok rd R s cd j positions qptrs cap flags coefs hsp ch mu rounds hsv
-      (w j) (bp j) (v j)) (hN0 : 0 < N) :
+    {positions qptrs cap flags coefs hsp terms : E} {rounds : List FoldRound} {hsv : List E}
+    {w : ℕ → QW} {bp : ℕ → E}
+    (hit : ∀ j < N, OqIt0Ok rd R s cd j positions qptrs cap flags coefs hsp terms rounds hsv
+      (w j) (bp j)) (hN0 : 0 < N) :
     RelAtInP coreProgram fs cert rd R (fun _ => False) fp (N * fs loop + fs (tailKey loop)) loop
-      [gen ^ 0, gen ^ N, positions, qptrs, cap, flags, coefs, hsp, ch, mu] []
+      [gen ^ 0, gen ^ N, positions, qptrs, cap, flags, coefs, hsp, terms] []
       ((List.range N).flatMap fun j => oqQE s (w j)) := by
   set it : ℕ → List Pop := fun j => oqQE s (w j) with hit'
   set B := N * fs loop + fs (tailKey loop) with hB
   suffices h : ∀ n j, j + n + 1 = N → RelAtInCP coreProgram fs cert rd R (fun _ => False)
       (fp + j * fs loop) (fp + B) ((N - j) * fs loop + fs (tailKey loop)) 0 loop
-      [gen ^ j, gen ^ N, positions, qptrs, cap, flags, coefs, hsp, ch, mu]
+      [gen ^ j, gen ^ N, positions, qptrs, cap, flags, coefs, hsp, terms]
       [] ((List.range' j (n + 1)).flatMap it) by
     have := h (N - 1) 0 (by omega)
     simp only [Nat.zero_mul, Nat.add_zero, Nat.sub_zero, show N - 1 + 1 = N by omega,

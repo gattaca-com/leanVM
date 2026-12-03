@@ -44,12 +44,13 @@ abbrev lqPreB (q base folds leaf d cd mu nhs hbits fin : ℕ) : List Stmt :=
 theorem lqBody_pre (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     lqBody q base folds leaf d cd mu nhs hbits fin =
       lqPreB q base folds leaf d cd mu nhs hbits fin ⧺
-        [.ret [.n 19, .n 20, .n 21, .n (22 + osPowLen q)]] :=
+        [.ret [.n (lqS fin - 3), .n (lqS fin - 2), .n (lqS fin - 1), .n (lqS fin + osPowLen q)]] :=
   lqBody_split ..
 
 theorem lqPreB_straight (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).all Main.Stmt.straight = true := by
-  simp [lqBodyA, osHeap, os_powSteps_straight, Main.Stmt.straight]
+  simp only [lqPreB, lqBodyA, lqBatchS]
+  split_ifs <;> simp [osHeap, os_powSteps_straight, Main.Stmt.straight]
 
 theorem lqPreB_flat (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).all Whir.Stmt.flat = true :=
@@ -64,31 +65,32 @@ theorem lq_pow_filterMap {β : Type} (f : Stmt → Option β) (hf : ∀ d a b, f
 
 theorem lqPreB_allocs (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).filterMap Main.Stmt.allocSz =
-      [(.n 7, .inr (.n 6)), (.n 9, .inr (.n 8))] := by
-  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append,
+      [(.n 7, .inr (.n 6)), (.n 9, .inr (.n 8)), (.n 13, .inr (.n 12))] := by
+  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append, List.filterMap_append,
     lq_pow_filterMap Main.Stmt.allocSz (fun _ _ _ ↦ rfl)]
-  rfl
+  unfold lqBatchS; split_ifs <;> rfl
 
 theorem lqPreB_addrs (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).filterMap Main.Stmt.addrS = [] := by
-  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append,
+  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append, List.filterMap_append,
     lq_pow_filterMap Main.Stmt.addrS (fun _ _ _ ↦ rfl)]
-  rfl
+  unfold lqBatchS; split_ifs <;> rfl
 
 theorem lqPreB_calls (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).filterMap Main.Stmt.callS =
       [(none, merkleCapName cd, [.n 7, .n 9], [.n 10, .n 11]),
         (none, oqName base folds leaf (d - cd) mu nhs hbits fin,
-          [.n 13, .n 15, .n 1, .n 2, .n 3, .n 4, .n 5, .n 16, .n 17], [.n 18])] := by
-  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append,
+          [.n 15, .n 17, .n 2, .n 3, .n 4, .n 5, .n 13, .n 18, .n 19], [])] ++
+      (if fin = 1 then [] else [(none, fn_idx% «weighted_sum», [.n 13, .n 1, .n 20, .n 21], [.n 22])]) := by
+  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append, List.filterMap_append,
     lq_pow_filterMap Main.Stmt.callS (fun _ _ _ ↦ rfl)]
-  rfl
+  unfold lqBatchS; split_ifs <;> rfl
 
 theorem lqPreB_loads (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     (lqPreB q base folds leaf d cd mu nhs hbits fin).filterMap Stmt.loadS = [] := by
-  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append,
+  rw [lqPreB, lqBodyA, List.filterMap_append, List.filterMap_append, List.filterMap_append,
     lq_pow_filterMap Stmt.loadS (fun _ _ _ ↦ rfl)]
-  rfl
+  unfold lqBatchS; split_ifs <;> rfl
 
 /-- **`level_queries` ends with its returns**: it is no loop helper. -/
 theorem lq_notLoop {q base folds leaf d cd mu nhs hbits fin : ℕ} {name : FnId} {fn : Fn}
@@ -125,21 +127,22 @@ def LqFacts (q base folds leaf d cd mu nhs hbits fin : ℕ) : Prop :=
     oqCount (Whir.lqOdd q base) (lqOqS base folds leaf d cd mu nhs hbits fin).base (lqIters q base) = q ∧
     lqIters q base + 1 < ordG ∧ Whir.lqOdd q base ≤ (lqOqS base folds leaf d cd mu nhs hbits fin).base ∧
     1 ≤ cd ∧ cd ≤ 8 ∧ osKindOf (merkleCapName cd) = some (.cap cd) ∧
-    digitsVal (osPowDigits q) 1 = q
+    digitsVal (osPowDigits q) 1 = q ∧ q + 1 < ordG ∧
+    (lqOqS base folds leaf d cd mu nhs hbits fin).final = fin ∧ (lqOqS base folds leaf d cd mu nhs hbits fin).base = base
 
 /-- `LqFacts` by numbers: the entry and shape of the numbers `k` (`Whir/OqKey`). -/
-def LqFactsK (k : List ℕ) (q base cd : ℕ) : Prop :=
+def LqFactsK (k : List ℕ) (q base cd fin : ℕ) : Prop :=
   (oqEntryK k).isSome ∧ oqCount (Whir.lqOdd q base) (oqShapeK k).oq.base (lqIters q base) = q ∧
     lqIters q base + 1 < ordG ∧ Whir.lqOdd q base ≤ (oqShapeK k).oq.base ∧
     1 ≤ cd ∧ cd ≤ 8 ∧ osKindOf (merkleCapName cd) = some (.cap cd) ∧
-    digitsVal (osPowDigits q) 1 = q
+    digitsVal (osPowDigits q) 1 = q ∧ q + 1 < ordG ∧ (oqShapeK k).oq.final = fin ∧ (oqShapeK k).oq.base = base
 
-instance (k : List ℕ) (q base cd : ℕ) : Decidable (LqFactsK k q base cd) := by
+instance (k : List ℕ) (q base cd fin : ℕ) : Decidable (LqFactsK k q base cd fin) := by
   unfold LqFactsK; infer_instance
 
 instance (q base folds leaf d cd mu nhs hbits fin : ℕ) :
     Decidable (LqFacts q base folds leaf d cd mu nhs hbits fin) :=
-  decidable_of_iff (LqFactsK (oqKey base folds leaf (d - cd) mu nhs hbits fin) q base cd) <| by
+  decidable_of_iff (LqFactsK (oqKey base folds leaf (d - cd) mu nhs hbits fin) q base cd fin) <| by
     unfold LqFacts LqFactsK lqOqS lqOqN
     rw [oqEntry_name_iff', oqShapeOf_oqName]
 

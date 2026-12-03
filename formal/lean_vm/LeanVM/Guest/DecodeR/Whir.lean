@@ -89,10 +89,10 @@ def levelR (T : CellTabs) (d : Dict) (L : MemoryImage κ) (fr : Option K)
   let A := (fwList d L fr (siteRun T.osCallWords (q * 10) 6)).toArray
   let vq := frR d c.lq A.toList (fwList d L fr (siteRun T.osCallWords (q * 10 + 6) 4))
   let lw := (fwList d L vq (siteRun T.lqWords (q * 4) 4)).toArray
-  let fq := frR d c.fn [lw.getD 0 0, lw.getD 1 0, A.getD 1 0, A.getD 2 0, A.getD 3 0, A.getD 4 0,
-    A.getD 5 0, ofK (Parameters.g ^ c.N), ofK (Parameters.g ^ c.odd)] [lw.getD 2 0]
+  let fq := frR d c.fn [lw.getD 0 0, lw.getD 1 0, A.getD 2 0, A.getD 3 0, A.getD 4 0, A.getD 5 0,
+    lw.getD 2 0, ofK (Parameters.g ^ c.N), ofK (Parameters.g ^ c.odd)] []
   let s := (oqShapeAt c.sh).oq
-  let la := fwList d L fq (siteRun T.oqFnArgs (c.sh * 9) 9)
+  let la := fwList d L fq (siteRun T.oqFnArgs (c.sh * 8) 8)
   openingsR d L (lw.getD 3 0) c.cd c.depth
     ((if c.odd = 1 then [oqQueryR d L s c.cd fq (siteAt T.oqFnHeads c.sh)
         (siteRun T.oqFnRows (c.sh * oqRowMax) s.I)
@@ -267,17 +267,17 @@ theorem queriesR_eq (d : Dict) (hl : Lanes256 d) (L : MemoryImage κ) {c : OsCal
           (oqShapeAt c.sh).oq.I)
         (siteRun cellTabs.oqFnSibs (c.sh * oqSibMax) (2 * (oqShapeAt c.sh).oq.pd))] else []) ++
       oqItersR cellTabs d L c (oqShapeAt c.sh).oq
-        (fwList d L (frR d c.fn args rets) (siteRun cellTabs.oqFnArgs (c.sh * 9) 9)) c.N 1 =
+        (fwList d L (frR d c.fn args rets) (siteRun cellTabs.oqFnArgs (c.sh * 8) 8)) c.N 1 =
     oqsOfA (oqShapeAt c.sh).oq gLanes c.cd c.odd c.loop c.N (rdR d L)
       (framesR d L c.fn args rets) (framesR d L) := by
   have hσq : ∀ v, framesR d L c.fn args rets (.n v) =
       fwR d L (frR d c.fn args rets) (cellOf c.fn v) :=
     fun v ↦ by rw [framesR_n, hc.canonFn]
-  have hq := oqQueryR_eq d hl L hσq (oqS c.sh) c.cd 17 16 true
+  have hq := oqQueryR_eq d hl L hσq (oqS c.sh) c.cd 13 12 true
     (hc := siteAt cellTabs.oqFnHeads c.sh) (by rw [oqFnHeads_at hc.sh, ← hc.fn])
     (siteRun_map fun j hj ↦ by rw [oqFnRows_at hc.sh (by have := hc.rows; omega), ← hc.fn])
     (siteRun_map fun j hj ↦ by rw [oqFnSibs_at hc.sh (by have := hc.sibs; omega), ← hc.fn])
-  have hla : fwList d L (frR d c.fn args rets) (siteRun cellTabs.oqFnArgs (c.sh * 9) 9) =
+  have hla : fwList d L (frR d c.fn args rets) (siteRun cellTabs.oqFnArgs (c.sh * 8) 8) =
       oqLoopArgs (oqS c.sh) (framesR d L c.fn args rets) := by
     rw [siteRun_map (f := fun t ↦ cellOf c.fn (oqArgVal (oqS c.sh) t))
       fun t ht ↦ by rw [oqFnArgs_at hc.sh ht, ← hc.fn], fwList_map]
@@ -332,7 +332,7 @@ theorem levelR_eq (hci : ci < (osCallsTab.getD j []).length)
     rw [← hVq', ← hvq, framesR_n, hc.canonLq]
   have hlw : ∀ t < 4,
       ((fwList d L vq (siteRun cellTabs.lqWords ((j * osMaxCalls + ci) * 4) 4)).toArray).getD t 0 =
-      Vq (.n ([13, 15, 18, 7].getD t 0)) := fun t ht ↦ by
+      Vq (.n ([15, 17, 13, 7].getD t 0)) := fun t ht ↦ by
     rw [siteRun, fwList_map, getD_toArray_map_range _ _ ht, lqWords_at hj hM ht, hVq]
   unfold levelR levelOsA levelOsF levelOsQ levelOsAt oqCallArgs OsCall.shape
   dsimp only

@@ -42,12 +42,12 @@ theorem lp_mem (lv : OsLv) (loop : FnId) :
   exact mem_name_key lpTable (specId levelPositionsS) lpKey (fun e he ↦ (lp_names e he).2)
     (loop, lv.depth, lv.capDepth)
 
-theorem lr_mem (lv : OsLv) (l1 l2 : FnId) :
-    (osResidualName lv, lv.logCols, lv.folds, lv.highBits, l1, l2) ∈ lrTable ↔
-      (lv.logCols, lv.folds, lv.highBits, l1, l2) ∈ lrTable.map (·.2) := by
+theorem lr_mem (lv : OsLv) (l1 lf l2 : FnId) :
+    (osResidualName lv, lv.logCols, lv.folds, lv.highBits, l1, lf, l2) ∈ lrTable ↔
+      (lv.logCols, lv.folds, lv.highBits, l1, lf, l2) ∈ lrTable.map (·.2) := by
   rw [osResidualName_eq]
   exact mem_name_key lrTable (specId levelResidualS) lrKey (fun e he ↦ (lr_names e he).2)
-    (lv.logCols, lv.folds, lv.highBits, l1, l2)
+    (lv.logCols, lv.folds, lv.highBits, l1, lf, l2)
 
 theorem lq_mem (c : OsCfg) (lvl : ℕ) (lv : OsLv) :
     (osQueriesName c lvl lv, lv.queries, (if lvl = 0 then 1 else 0), lv.folds, lv.leafCells, lv.depth,
@@ -69,9 +69,9 @@ def lpLoopK (lv : OsLv) : FnId :=
   ((lpTable.find? fun e => lpKey e.2 == [lv.depth, lv.capDepth]).map (·.2.1)).getD 0
 
 /-- A level's `level_residual` loops, by its numbers. -/
-def lrLoopsK (lv : OsLv) : FnId × FnId :=
+def lrLoopsK (lv : OsLv) : FnId × FnId × FnId :=
   ((lrTable.find? fun e => lrKey e.2 == [lv.logCols, lv.folds, lv.highBits]).map
-    (·.2.2.2.2)).getD (0, 0)
+    (·.2.2.2.2)).getD (0, 0, 0)
 
 theorem lpLoopOf_eq (lv : OsLv) : lpLoopOf (osPositionsName lv) = lpLoopK lv := by
   unfold lpLoopOf lpLoopK

@@ -2,7 +2,8 @@
 """Write `LeanVM/Guest/B1/Whir/Data{m}.lean` and `DataAll.lean` (every size's `open_stacked__L{m}`
 is its template, `OsData m`, `Whir/DataSpec.lean`), and `HelperData{c}.lean`, `HelperFind{c}.lean`,
 `HelperTables.lean` and `HelperAll.lean` (every specialization of `level_positions`,
-`level_queries`, `level_residual`, `level_residual_slow`, `level_residual_sum`, `residual_query_slow` and of their loops is its template,
+`level_queries`, `level_residual`, `level_residual_slow`, `level_residual_sum`, `residual_query_slow`, of `weighted_sum` and of their
+loops is its template,
 `Whir/HelperT.lean`, `Whir/SlowT.lean`, and the helpers' tables), by the kernel (`Data{m}` by
 `kernel_rfl`, the helpers' bodies too). `Data{m}` reads only its function's core pack, and
 `HelperData{c}` the helpers in the core packs `k`, `k % FIND_CHUNKS = c` (`Guest/Pack/P{k}/Core.lean`), and those packs
@@ -183,7 +184,7 @@ def nest(items):
 
 
 def helpers(idx):
-    thms, lp, lq, lr, lrs, rs = [], [], [], [], [], []
+    thms, lp, lq, lr, lrs, rs, ws = [], [], [], [], [], [], []
     for name in sorted(idx, key=lambda n: idx[n]):
         if name.startswith("level_residual_slow__L"):
             pre, yr, vo = nums(name, "level_residual_slow__L")
@@ -211,11 +212,18 @@ def helpers(idx):
             lq.append((name, ps, inst(name)))
         elif name.startswith("level_residual__L"):
             cols, nhs, hbits = nums(name, "level_residual__L")
-            l1, l2 = loops(name)
-            thms.append((name, thm(name, 6, f'lrBody {fid(l1)} {fid(l2)}')))
+            l1, lf, l2 = loops(name)
+            thms.append((name, thm(name, 6, f'lrBody {fid(l1)} {fid(lf)} {fid(l2)}')))
             thms.append((l1, thm(l1, 7, f'lrLoop1Body {cols} {nhs} {hbits} {fid(l1)}')))
+            thms.append((lf, thm(lf, 5, f'lrFoldBody {fid(lf)}')))
             thms.append((l2, thm(l2, 7, f'lrLoop2Body {cols} {nhs} {hbits} {fid(l2)}')))
-            lr.append((name, cols, nhs, hbits, l1, l2, inst(name), inst(l1), inst(l2)))
+            lr.append((name, cols, nhs, hbits, l1, lf, l2, inst(name), inst(l1), inst(lf), inst(l2)))
+        elif name == "weighted_sum":
+            l1, l2 = loops(name)
+            thms.append((name, thm(name, 4, f'wsBody {fid(l1)} {fid(l2)}')))
+            thms.append((l1, thm(l1, 5, f'wsLoop1Body {fid(l1)}')))
+            thms.append((l2, thm(l2, 5, f'wsLoop2Body {fid(l2)}')))
+            ws.append((name, l1, l2, inst(name), inst(l1), inst(l2)))
     byPack = {}
     for f, x in thms:
         byPack.setdefault(pack_num(f), []).append((f, x))
@@ -242,7 +250,8 @@ def helpers(idx):
     s = lambda x: str(fid(x))
     lpT = ",\n".join(f"  ({s(n)}, {s(l)}, {d}, {cd})" for n, l, d, cd, *_ in lp)
     lqT = ",\n".join(f"  ({s(n)}, {', '.join(map(str, ps))})" for n, ps, _ in lq)
-    lrT = ",\n".join(f"  ({s(n)}, {c}, {h}, {b}, {s(l1)}, {s(l2)})" for n, c, h, b, l1, l2, *_ in lr)
+    lrT = ",\n".join(f"  ({s(n)}, {c}, {h}, {b}, {s(l1)}, {s(lf)}, {s(l2)})" for n, c, h, b, l1, lf, l2, *_ in lr)
+    wsT = ",\n".join(f"  ({s(n)}, {s(l1)}, {s(l2)})" for n, l1, l2, *_ in ws)
     lsTy = "FnId × ℕ × ℕ × ℕ × FnId × FnId × FnId × FnId"
     lsT, lsOk = chunked("lrsTable", lsTy, [f"  ({s(n)}, {p}, {y}, {v}, {s(m)}, {s(l1)}, {s(l2)}, {s(r)})"
                                           for n, p, y, v, m, l1, l2, r, *_ in lrs],
@@ -255,7 +264,8 @@ def helpers(idx):
                         [t for *_, t in rs], "FnIs e.1 (osParams 3) (rqsBody e.2.1 e.2.2.1 e.2.2.2)")
     lpOk = nest(f"⟨{a}, {b}⟩" for *_, a, b in lp)
     lqOk = nest(t for *_, t in lq)
-    lrOk = nest(f"⟨{a}, {b}, {c}⟩" for *_, a, b, c in lr)
+    lrOk = nest(f"⟨{a}, {b}, {c}, {d}⟩" for *_, a, b, c, d in lr)
+    wsOk = nest(f"⟨{a}, {b}, {c}⟩" for *_, a, b, c in ws)
     out["HelperTables"] = HDR.format(
         mod="HelperTables", doc="The specializations of `open_stacked`'s helpers, in tables.",
         imports="public import LeanVM.Guest.B1.Whir.DataSpecP\n") + f"""
@@ -265,7 +275,8 @@ def helpers(idx):
 Each function is its index (`FnId`). `lpTable` (`level_positions`: index, loop, depth, cap depth), `lqTable`
 (`level_queries`: index, queries, base, folds, leaf cells, depth, cap depth, the final level's
 message log, lane length and index bits, and whether final), `lrTable` (`level_residual`: index,
-columns, high part's length and index bits, its two loops), `lrsTable`
+columns, high part's length and index bits, its batches' loop, its fold, its rest's loop), `wsTable` (`weighted_sum`:
+index, its two loops), `lrsTable`
 (`level_residual_slow`: index, prefix, tail rounds, vanishing offset, its
 `level_residual_sum`, that one's two loops, their `residual_query_slow`), `rqsTable` (`residual_query_slow`: index, prefix, tail rounds, vanishing
 offset). `Whir/HelperAll.lean` proves every entry its template's instance.
@@ -280,8 +291,12 @@ def lqTable : List (FnId × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
 {lqT}]
 
 /-- The `lrTable` table. -/
-def lrTable : List (FnId × ℕ × ℕ × ℕ × FnId × FnId) := [
+def lrTable : List (FnId × ℕ × ℕ × ℕ × FnId × FnId × FnId) := [
 {lrT}]
+
+/-- The `wsTable` table. -/
+def wsTable : List (FnId × FnId × FnId) := [
+{wsT}]
 
 {lsT}
 {rsT}
@@ -290,8 +305,8 @@ def lrTable : List (FnId × ℕ × ℕ × ℕ × FnId × FnId) := [
 def lpLoopOf (name : FnId) : FnId := ((lpTable.find? (·.1 = name)).map (·.2.1)).getD 0
 
 /-- `level_residual`'s loops, by the specialization's index. -/
-def lrLoopsOf (name : FnId) : FnId × FnId :=
-  ((lrTable.find? (·.1 = name)).map (·.2.2.2.2)).getD (0, 0)
+def lrLoopsOf (name : FnId) : FnId × FnId × FnId :=
+  ((lrTable.find? (·.1 = name)).map (·.2.2.2.2)).getD (0, 0, 0)
 """ + FTR
     imports = ("public import LeanVM.Guest.B1.Whir.HelperTables\npublic import LeanVM.Guest.B1.Whir.DataSpec\n"
                + "".join(f"public import LeanVM.Guest.B1.Whir.HelperFind{c}\n" for c in finds))
@@ -316,11 +331,16 @@ theorem lqTable_ok : ∀ e ∈ lqTable, FnIs e.1 (osParams 6)
       e.2.2.2.2.2.2.2.2.1 e.2.2.2.2.2.2.2.2.2.1 e.2.2.2.2.2.2.2.2.2.2) :={lqOk}
 
 set_option maxRecDepth 100000 in
-theorem lrTable_ok : ∀ e ∈ lrTable, FnIs e.1 (osParams 6) (lrBody e.2.2.2.2.1 e.2.2.2.2.2) ∧
+theorem lrTable_ok : ∀ e ∈ lrTable, FnIs e.1 (osParams 6) (lrBody e.2.2.2.2.1 e.2.2.2.2.2.1 e.2.2.2.2.2.2) ∧
     FnIs e.2.2.2.2.1 (osParams 7) (lrLoop1Body e.2.1 e.2.2.1 e.2.2.2.1 e.2.2.2.2.1) ∧
-    FnIs e.2.2.2.2.2 (osParams 7) (lrLoop2Body e.2.1 e.2.2.1 e.2.2.2.1 e.2.2.2.2.2) :={lrOk}
+    FnIs e.2.2.2.2.2.1 (osParams 5) (lrFoldBody e.2.2.2.2.2.1) ∧
+    FnIs e.2.2.2.2.2.2 (osParams 7) (lrLoop2Body e.2.1 e.2.2.1 e.2.2.2.1 e.2.2.2.2.2.2) :={lrOk}
+
+set_option maxRecDepth 100000 in
+theorem wsTable_ok : ∀ e ∈ wsTable, FnIs e.1 (osParams 4) (wsBody e.2.1 e.2.2) ∧
+    FnIs e.2.1 (osParams 5) (wsLoop1Body e.2.1) ∧ FnIs e.2.2 (osParams 5) (wsLoop2Body e.2.2) :={wsOk}
 {lsOk}{rsOk}""" + FTR
-    return out, len(thms), (len(lp), len(lq), len(lr), len(lrs), len(rs))
+    return out, len(thms), (len(lp), len(lq), len(lr), len(lrs), len(rs), len(ws))
 
 
 def main():
@@ -357,7 +377,7 @@ def main():
         else:
             path.write_text(text)
     if not check:
-        print(arms, "sizes;", n, "helper theorems; lp, lq, lr, lrs, rqs:", counts)
+        print(arms, "sizes;", n, "helper theorems; lp, lq, lr, lrs, rqs, ws:", counts)
     return stale
 
 

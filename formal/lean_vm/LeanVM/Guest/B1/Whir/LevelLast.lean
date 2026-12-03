@@ -312,8 +312,8 @@ theorem osLevelLast_sound {V : FrameMap} (hU : UnfoldsV rd C V)
   obtain ⟨hhs, hhse⟩ := osHsFinal_sound hoH
   have hmh : MatsOk σ h.2.mats := by rw [hhse]; exact hSq.mats
   have hf3 : 2 * lv.foldsOff < u128Bound := lt_of_le_of_lt (by omega) hF.r3
-  obtain ⟨hargs, hcapC, h13, h15, hqC, ebat, -, lr0, lr1, hmq, hqe⟩ :=
-    osLq_sound hU hcal.rate hcal.lq hF.it hcd8 hF.pwQ hmh hf3 hF.hs8
+  obtain ⟨hargs, hcapC, h15, h17, hqC, -, -, -, lr0, lr1, hmq, hqe⟩ :=
+    osLq_sound hU hcal.rate hcal.lq hF.it hcd8 hF.qu hF.pwQ hmh hf3 hF.hs8
       (by rw [show h.2.lp = rt.2.lp from hflp, hlpv, gw_eq hpo])
       (by rw [show h.2.lw = rt.2.lw from hflw, hlwv, gw_eq hpo]) hoQ
   set A := osQArgs σ c lvl lv h.2 with hA
@@ -356,17 +356,17 @@ theorem osLevelLast_sound {V : FrameMap} (hU : UnfoldsV rd C V)
       rw [loadHolds_unique hbp hbp']
       exact hfr)
   simp only at hsw
-  set wsq := oqsOf sh.oq lv.capDepth odd loop N rd (V (osOqName c lvl lv) args [Vq (.n 18)]) V
+  set wsq := oqsOf sh.oq lv.capDepth odd loop N rd (V (osOqName c lvl lv) args []) V
     with hwsq
   have hm' : MeaningOpeningQueriesW sh lv.capDepth rd wsq [args.getD 0 0, args.getD 1 0, args.getD 2 0,
       args.getD 3 0, args.getD 4 0, args.getD 5 0, args.getD 6 0, args.getD 7 0, args.getD 8 0]
-      [Vq (.n 18)] := by
+      [] := by
     have e : args = [args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0, args.getD 4 0,
         args.getD 5 0, args.getD 6 0, args.getD 7 0, args.getD 8 0] := by
       simp only [hargsd, osOqArgs, List.getD_cons_zero, List.getD_cons_succ]
     rw [← e]; exact hsw
-  obtain ⟨rounds', hsv, hrl', hsvl, hRA, hWA, hosl, hopen, hidx, hwq, hfinal, -, -⟩ :=
-    queries_open hm' (by simp [args, osOqArgs, h13]) (by simp [args, osOqArgs, h15]) hcapM hroot
+  obtain ⟨rounds', hsv, hrl', hsvl, hRA, hWA, hosl, hopen, hidx, hwq, hfinal, -⟩ :=
+    queries_open hm' (by simp [args, osOqArgs, h15]) (by simp [args, osOqArgs, h17]) hcapM hroot
       hcd2 hcd8 (by rw [hbase]; unfold lvBase; split_ifs <;> omega) (N0 := N)
       (by simp [args, osOqArgs]) hF.N (odd0 := odd) (by simp [args, osOqArgs]) hodd1
       hQN (by have := hF.q0; omega) qs (by rw [hqsl])
@@ -391,7 +391,7 @@ theorem osLevelLast_sound {V : FrameMap} (hU : UnfoldsV rd C V)
     intro i hi
     have hw := hWA hfin1 i (by rw [hsvl, hnhs, ← hfl]; exact hi)
     obtain ⟨v, hv1, hv2⟩ := hhs i (by rw [← hfl]; exact hi)
-    have hargs4 : args.getD 4 0 = σ (.n h.2.hs) := by simp [args, osOqArgs, A, osQArgs, hfin]
+    have hargs4 : args.getD 3 0 = σ (.n h.2.hs) := by simp [args, osOqArgs, A, osQArgs, hfin]
     rw [hargs4] at hw
     have ev : v = fold.getD i 0 := by
       rw [List.getD_eq_getElem _ _ hi]; exact loadHolds_unique hv1 (hM.fmsg i hi)

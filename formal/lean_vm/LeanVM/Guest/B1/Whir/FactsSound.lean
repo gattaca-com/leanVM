@@ -40,6 +40,7 @@ structure Callees (rd : Reader) (C : CallRel) (σ : Val) : Prop where
   tail : ∀ a r, C fn_idx% «opening_tail_round» a r → MeaningOpeningTailRound rd a r
   ffm : ∀ p ∈ foldFinalMsgNames, ∀ a r, C p.1 a r → MeaningFoldFinalMsg p.2 rd a r
   iz : ∀ a r, C fn_idx% «is_zero» a r → MeaningIsZero a r
+  ws : ∀ a r, C fn_idx% «weighted_sum» a r → MeaningWeightedSum rd a r
   slow : ∀ e ∈ lrsTable, ∀ a r, C e.1 a r → ∀ Q, resBatch ≤ Q → Q < ordG → SlowRet Q e.2.1 e.2.2.1 e.2.2.2.1 rd a r
 
 /-- A candidate's semantic facts. -/
@@ -113,14 +114,14 @@ theorem levelsOk_of {rd : Reader} {C : CallRel} {σ : Val} {c : OsCfg} {logN : �
     have hr := hrate lvl hk
     rw [hlv] at hr
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-      h20, h21, h22, hq, h23, h24, hom, hspf, hlp, hlq, hcap, -⟩ := hm
+      h20, h21, h22, hq, h23, h24, hom, hspf, hlp, hlq, hcap, hlr, -⟩ := hm
     refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-        h20, h21, h22, ⟨_, _, qshOk_sound hq⟩, h23, h24⟩, ?_,
+        h20, h21, h22, ⟨_, _, qshOk_sound hq⟩, h23, h24, hlr.2.2⟩, ?_,
       levelsOk_of hcal hsem hle hrate (lvl + 1) (lv' :: lvs) (next :: cfg) hd' hrest⟩
     refine ⟨hcal.gc, fun a r hc ↦ ?_, fun a r hc ↦ ?_, hr,
       fun a r hw hS hc ↦ lp_sound (lpOk_fn hlp).1 (lpOk_fn hlp).2 h11 h14 h15
         (fun a r ha hc ↦ hcal.dec _ hlp.2 a r ha hc) hw hS (hle _ _ _ hc),
-      lqOk_fn hlq, fun a r hc ↦ hcal.cap _ hcap a r hc, hcal.iz⟩
+      lqOk_fn hlq, fun a r hc ↦ hcal.cap _ hcap a r hc, hcal.iz, hcal.ws⟩
     · exact hcal.msg _ hom a r hc
     · exact hcal.spf _ hspf a r hc
   | _, [], _, _, hb => by simp [levelsB] at hb
@@ -163,7 +164,7 @@ theorem finStatic_of {rd : Reader} {C : CallRel} {σ : Val} {m ri μ r : ℕ} {c
     rw [Nat.zero_add] at hm
     obtain ⟨-, -, -, h1, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
       hlr, -, -, -, -, -, h2, h3, h4, -, -⟩ := hm
-    exact lr_sound (lrOk_fn hlr).1 (lrOk_fn hlr).2.1 (lrOk_fn hlr).2.2 hlr.2.1 hlr.2.2 h1 h2 h3 h4
+    exact lr_sound (lrOk_fn hlr).1 (lrOk_fn hlr).2.1 (lrOk_fn hlr).2.2.1 (lrOk_fn hlr).2.2.2 hlr.2.2 h1 h2 h3 h4
       hB hR (hle _ _ _ hc)
   · obtain ⟨level, next, hm⟩ := midOk_of 0 _ cfg hlv i (by omega)
     rw [Nat.zero_add] at hm

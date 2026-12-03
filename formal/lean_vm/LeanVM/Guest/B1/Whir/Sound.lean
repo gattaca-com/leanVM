@@ -63,6 +63,7 @@ theorem callees_of {κ : ℕ} (hκ : κ ≤ 32) (hw : winTabBits ≤ κ) (L : Me
     fun a r hc ↦ (opening_tail_round_holds L.read a r).mp (hle _ _ _ hc),
     fun p hp a r hc ↦ (fold_final_msg_holds p hp L.read a r).mp (hle _ _ _ hc),
     fun a r hc ↦ (is_zero_iff L.read a r).mp (hle _ _ _ hc),
+    fun a r hc ↦ weighted_sum_holds L.read (hle _ _ _ hc),
     fun e he a r hc Q h8 ho ↦ lrsTable_sound L.read he (hle _ _ _ hc) h8 ho⟩
 
 /-- Size `m`'s semantic facts at rate `ri`: the rate changes none of the columns they read. -/

@@ -53,6 +53,8 @@ HEAPC = {
     'shared_selector_tables': "a bound between monomials from its dispatch on a product, which no arm's root gives",
     'verify_keccak': "a table of runs at words, for the runs a callee's `postQ` promotes at a load",
     'verify_bus_gkr': 'kind 18 `lv = 1` with `Q` inside `R` by coverage bounds (as kind 6), not only by a `subR`',
+    **{f'opening_queries__L1_L6_L32_L{n}_L0_L0_L0_L0_L0': 'kind 18 `lv = 3` with the upper bound below `rt^S·g` by a '
+       'fact, not `rt^S` (`mrgE` by a fact: the odd query\'s term, written when `odd_g ≠ 1`)' for n in (12, 18, 24)},
 }
 
 # while a function of `DISPL` is walked: its top-level dispatches as matches

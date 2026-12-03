@@ -17,7 +17,7 @@ import LeanVM.Guest.StmtsAppend
 
 `winPosOf_eq`: the windows a run holds spell the position. `oqSibsOf_eq`: hinted cells holding
 siblings give them. `oqQuery_sound_w`: one query is `QueryW` at its witness `oqQueryW`. `oqIter1_sound_w`, `oqIter0_sound_w`: a loop iteration's queries are those of
-`oqIterOf`. `loopV_frames`: a guarded loop's iterations, under a call relation unfolding at `V`,
+`oqIterOf`, their values at its terms. `loopV_frames`: a guarded loop's iterations, under a call relation unfolding at `V`,
 hold at the frames `V f (g^j :: ps) []`.
 -/
 
@@ -153,126 +153,106 @@ theorem oqQuery_sound_w {C : CallRel} {s : Oq} (hs : s.RowShape) (hfin : s.FinOk
 /-! ## The iterations -/
 
 theorem oqLoop1A_mem_q1 {s : Oq} {a : Stmt}
-    (h : a ∈ oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0) :
+    (h : a ∈ oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0) :
     a ∈ oqLoop1A s := by
   simp only [oqLoop1A, List.mem_append]; simp_all
 
 theorem oqLoop1A_mem_q2 {s : Oq} {a : Stmt}
     (h : a ∈ oqQueryT s (.n (oqE1 s)) (.n (oqE1 s + 1)) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs)
-      (oqE1 s + 2) false (oqK1 s 15)) :
+      (oqE1 s + 2) false (oqK1 s 14)) :
     a ∈ oqLoop1A s := by
   simp only [oqLoop1A, List.mem_append]; simp_all
 
 theorem oqLoop0A_mem_q {s : Oq} {a : Stmt}
-    (h : a ∈ oqQueryT s (.n 11) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0) :
+    (h : a ∈ oqQueryT s (.n 10) (.n 12) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 13 true 0) :
     a ∈ oqLoop0A s := by
   simp only [oqLoop0A, List.mem_append]; simp_all
 
 theorem oqOddT_mem_q {s : Oq} {a : Stmt}
-    (h : a ∈ oqQueryT s (.n 15) (.n 16) (.n oqMCap) (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 17 true 0) :
+    (h : a ∈ oqQueryT s (.n 11) (.n 12) (.n oqMCap) (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 13 true 0) :
     a ∈ oqOddT s := by
   simp only [oqOddT, List.mem_append]; simp_all
 
 /-- **A level-0 iteration** at `x = g^i` at a level of cap depth `cd`, its two queries (the
 positions and windows `2i`, `2i + 1` of its moved runs) at their witnesses, and (non-final levels)
-the chain step. -/
+their values at the terms `2i`, `2i + 1`. -/
 theorem oqIter1_sound_w {C : CallRel} {s : Oq} (hs : s.RowShape) (hfin : s.FinOk) {cd : ℕ}
     (hcd : 1 ≤ cd) (hcd8 : cd ≤ 8) {i : ℕ}
     (hA : BlockOkC C rd σ (oqLoop1A s)) (hx : σ (.n oqX) = gen ^ i)
     (hpos : ∀ k, k = 2 * i ∨ k = 2 * i + 1 → ∀ x bp, LoadHolds rd (σ (.n oqPos)) k x →
       LoadHolds rd (σ (.n oqQp)) k bp → PosRun rd s cd x bp) :
-    LoadHolds rd (σ (.n oqPos)) (2 * i) (σ (.n 13)) ∧ LoadHolds rd (σ (.n oqQp)) (2 * i) (σ (.n 14)) ∧
-      QueryW rd s cd (σ (.n oqCap)) (σ (.n oqFlags)) (σ (.n oqCoefs)) (σ (.n oqHs)) (σ (.n 13))
-        (σ (.n 14)) (oqQueryW s cd rd (σ (.n 14)) 15 true σ) (σ (.n (oqRes s 15 true))) ∧
+    LoadHolds rd (σ (.n oqPos)) (2 * i) (σ (.n 12)) ∧ LoadHolds rd (σ (.n oqQp)) (2 * i) (σ (.n 13)) ∧
+      QueryW rd s cd (σ (.n oqCap)) (σ (.n oqFlags)) (σ (.n oqCoefs)) (σ (.n oqHs)) (σ (.n 12))
+        (σ (.n 13)) (oqQueryW s cd rd (σ (.n 13)) 14 true σ) (σ (.n (oqRes s 14 true))) ∧
       LoadHolds rd (σ (.n oqPos)) (2 * i + 1) (σ (.n (oqE1 s))) ∧
       LoadHolds rd (σ (.n oqQp)) (2 * i + 1) (σ (.n (oqE1 s + 1))) ∧
       QueryW rd s cd (σ (.n oqCap)) (σ (.n oqFlags)) (σ (.n oqCoefs)) (σ (.n oqHs)) (σ (.n (oqE1 s)))
         (σ (.n (oqE1 s + 1))) (oqQueryW s cd rd (σ (.n (oqE1 s + 1))) (oqE1 s + 2) false σ)
         (σ (.n (oqRes s (oqE1 s + 2) false))) ∧
-      (s.final ≠ 1 → ∃ v : E, LoadHolds rd (σ (.n oqChainP)) i v ∧
-        LoadHolds rd (σ (.n oqChainP)) (i + 1) (((v + σ (.n (oqRes s 15 true))) * σ (.n oqLamInv) +
-          σ (.n (oqRes s (oqE1 s + 2) false))) * σ (.n oqLamInv))) := by
-  have p10 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 10) (.n oqX) (.n oqX)) ∈ _)
-  have p11 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 11) (.n oqPos) (.n 10)) ∈ _)
-  have p12 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 12) (.n oqQp) (.n 10)) ∈ _)
+      (s.final ≠ 1 → LoadHolds rd (σ (.n oqTerms)) (2 * i) (σ (.n (oqRes s 14 true))) ∧
+        LoadHolds rd (σ (.n oqTerms)) (2 * i + 1) (σ (.n (oqRes s (oqE1 s + 2) false)))) := by
+  have p9 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 9) (.n oqX) (.n oqX)) ∈ _)
+  have p10 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 10) (.n oqPos) (.n 9)) ∈ _)
+  have p11 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.mul (.n 11) (.n oqQp) (.n 9)) ∈ _)
+  have p12 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n 12) (.n 10) 0) ∈ _)
   have p13 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n 13) (.n 11) 0) ∈ _)
-  have p14 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n 14) (.n 12) 0) ∈ _)
-  have pe1 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n (oqE1 s)) (.n 11) 1) ∈ _)
-  have pe2 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n (oqE1 s + 1)) (.n 12) 1) ∈ _)
-  simp only [Atom.Holds] at p10 p11 p12 p13 p14 pe1 pe2
-  have h11 : σ (.n 11) = σ (.n oqPos) * gen ^ (2 * i) := by rw [p11, p10, hx, ← pow_add, two_mul]
-  have h12 : σ (.n 12) = σ (.n oqQp) * gen ^ (2 * i) := by rw [p12, p10, hx, ← pow_add, two_mul]
-  rw [h11, loadHolds_mul_gen_pow] at p13 pe1
-  rw [h12, loadHolds_mul_gen_pow] at p14 pe2
-  rw [Nat.add_zero] at p13 p14
+  have pe1 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n (oqE1 s)) (.n 10) 1) ∈ _)
+  have pe2 := hA.atom (by simp [oqLoop1A] : Stmt.atom (.load (.n (oqE1 s + 1)) (.n 11) 1) ∈ _)
+  simp only [Atom.Holds] at p9 p10 p11 p12 p13 pe1 pe2
+  have hx2 : σ (.n 9) = gen ^ (2 * i) := by rw [p9, hx, ← pow_add, two_mul]
+  rw [p10, hx2, loadHolds_mul_gen_pow] at p12 pe1
+  rw [p11, hx2, loadHolds_mul_gen_pow] at p13 pe2
+  rw [Nat.add_zero] at p12 p13
   have hq1 := hA.mono fun a h => oqLoop1A_mem_q1 h
   have hq2 := hA.mono fun a h => oqLoop1A_mem_q2 h
   obtain ⟨-, hpd', -, -, -, -⟩ := oqQuery_pieces hq1
   obtain ⟨e1, z⟩ := oqPad_values (hpd' rfl)
-  have w1 := oqQuery_sound_w hs hfin hcd hcd8 hq1 e1 z (hpos _ (Or.inl rfl) _ _ p13 p14)
+  have w1 := oqQuery_sound_w hs hfin hcd hcd8 hq1 e1 z (hpos _ (Or.inl rfl) _ _ p12 p13)
   have w2 := oqQuery_sound_w hs hfin hcd hcd8 hq2 e1 z (hpos _ (Or.inr rfl) _ _ pe1 pe2)
-  refine ⟨p13, p14, w1, pe1, pe2, w2, fun hnf ↦ ?_⟩
-  set c := oqC1 s with hc
-  have mem : ∀ a, Stmt.atom a ∈ [Stmt.atom (.mul (.n c) (.n oqChainP) (.n oqX)), .atom (.load (.n (c + 1)) (.n c) 0),
-      .atom (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 15 true))),
-      .atom (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)),
-      .atom (.add (.n (c + 4)) (.n (c + 3)) (.n (oqRes s (oqE1 s + 2) false))),
-      .atom (.mul (.n (c + 5)) (.n (c + 4)) (.n oqLamInv)), .atom (.mul (.n (c + 6)) (.n oqChainP) (.n oqX)),
-      .atom (.load (.n (c + 5)) (.n (c + 6)) 1)] → a.Holds rd σ := fun a h ↦
+  refine ⟨p12, p13, w1, pe1, pe2, w2, fun hnf ↦ ?_⟩
+  have mem : ∀ a, Stmt.atom a ∈ [Stmt.atom (.mul (.n (oqC1 s)) (.n oqTerms) (.n 9)),
+      .atom (.load (.n (oqRes s 14 true)) (.n (oqC1 s)) 0),
+      .atom (.load (.n (oqRes s (oqE1 s + 2) false)) (.n (oqC1 s)) 1)] → a.Holds rd σ := fun a h ↦
     hA.atom (by simp only [oqLoop1A, hnf, ↓reduceIte, List.mem_append]; exact Or.inl (Or.inr h))
-  have c0 := mem (.mul (.n c) (.n oqChainP) (.n oqX)) (by simp)
-  have c1 := mem (.load (.n (c + 1)) (.n c) 0) (by simp)
-  have c2 := mem (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 15 true))) (by simp)
-  have c3 := mem (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)) (by simp)
-  have c4 := mem (.add (.n (c + 4)) (.n (c + 3)) (.n (oqRes s (oqE1 s + 2) false))) (by simp)
-  have c5 := mem (.mul (.n (c + 5)) (.n (c + 4)) (.n oqLamInv)) (by simp)
-  have c6 := mem (.mul (.n (c + 6)) (.n oqChainP) (.n oqX)) (by simp)
-  have c7 := mem (.load (.n (c + 5)) (.n (c + 6)) 1) (by simp)
-  simp only [Atom.Holds] at c0 c1 c2 c3 c4 c5 c6 c7
-  rw [c0, hx, loadHolds_mul_gen_pow, Nat.add_zero] at c1
-  rw [c6, hx, loadHolds_mul_gen_pow, c5, c4, c3, c2] at c7
-  exact ⟨_, c1, c7⟩
+  have c0 := mem (.mul (.n (oqC1 s)) (.n oqTerms) (.n 9)) (by simp)
+  have c1 := mem (.load (.n (oqRes s 14 true)) (.n (oqC1 s)) 0) (by simp)
+  have c2 := mem (.load (.n (oqRes s (oqE1 s + 2) false)) (.n (oqC1 s)) 1) (by simp)
+  simp only [Atom.Holds] at c0 c1 c2
+  rw [c0, hx2, loadHolds_mul_gen_pow, Nat.add_zero] at c1
+  rw [c0, hx2, loadHolds_mul_gen_pow] at c2
+  exact ⟨c1, c2⟩
 
 /-- **A deeper iteration** at `x = g^i` at a level of cap depth `cd`, its query at its witness, and
-(non-final levels) the chain step. -/
+(non-final levels) its value at the term `i`. -/
 theorem oqIter0_sound_w {C : CallRel} {s : Oq} (hs : s.RowShape) (hfin : s.FinOk) {cd : ℕ}
     (hcd : 1 ≤ cd) (hcd8 : cd ≤ 8) {i : ℕ}
     (hA : BlockOkC C rd σ (oqLoop0A s)) (hx : σ (.n oqX) = gen ^ i)
     (hpos : ∀ x bp, LoadHolds rd (σ (.n oqPos)) i x → LoadHolds rd (σ (.n oqQp)) i bp →
       PosRun rd s cd x bp) :
-    LoadHolds rd (σ (.n oqPos)) i (σ (.n 11)) ∧ LoadHolds rd (σ (.n oqQp)) i (σ (.n 13)) ∧
-      QueryW rd s cd (σ (.n oqCap)) (σ (.n oqFlags)) (σ (.n oqCoefs)) (σ (.n oqHs)) (σ (.n 11))
-        (σ (.n 13)) (oqQueryW s cd rd (σ (.n 13)) 14 true σ) (σ (.n (oqRes s 14 true))) ∧
-      (s.final ≠ 1 → ∃ v : E, LoadHolds rd (σ (.n oqChainP)) i v ∧
-        LoadHolds rd (σ (.n oqChainP)) (i + 1) ((v + σ (.n (oqRes s 14 true))) * σ (.n oqLamInv))) := by
-  have p10 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.mul (.n 10) (.n oqPos) (.n oqX)) ∈ _)
-  have p11 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.load (.n 11) (.n 10) 0) ∈ _)
-  have p12 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.mul (.n 12) (.n oqQp) (.n oqX)) ∈ _)
-  have p13 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.load (.n 13) (.n 12) 0) ∈ _)
-  simp only [Atom.Holds] at p10 p11 p12 p13
-  rw [p10, hx, loadHolds_mul_gen_pow, Nat.add_zero] at p11
-  rw [p12, hx, loadHolds_mul_gen_pow, Nat.add_zero] at p13
+    LoadHolds rd (σ (.n oqPos)) i (σ (.n 10)) ∧ LoadHolds rd (σ (.n oqQp)) i (σ (.n 12)) ∧
+      QueryW rd s cd (σ (.n oqCap)) (σ (.n oqFlags)) (σ (.n oqCoefs)) (σ (.n oqHs)) (σ (.n 10))
+        (σ (.n 12)) (oqQueryW s cd rd (σ (.n 12)) 13 true σ) (σ (.n (oqRes s 13 true))) ∧
+      (s.final ≠ 1 → LoadHolds rd (σ (.n oqTerms)) i (σ (.n (oqRes s 13 true)))) := by
+  have p9 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.mul (.n 9) (.n oqPos) (.n oqX)) ∈ _)
+  have p10 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.load (.n 10) (.n 9) 0) ∈ _)
+  have p11 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.mul (.n 11) (.n oqQp) (.n oqX)) ∈ _)
+  have p12 := hA.atom (by simp [oqLoop0A] : Stmt.atom (.load (.n 12) (.n 11) 0) ∈ _)
+  simp only [Atom.Holds] at p9 p10 p11 p12
+  rw [p9, hx, loadHolds_mul_gen_pow, Nat.add_zero] at p10
+  rw [p11, hx, loadHolds_mul_gen_pow, Nat.add_zero] at p12
   have hq := hA.mono fun a h => oqLoop0A_mem_q h
   obtain ⟨-, hpd', -, -, -, -⟩ := oqQuery_pieces hq
   obtain ⟨e1, z⟩ := oqPad_values (hpd' rfl)
-  have w1 := oqQuery_sound_w hs hfin hcd hcd8 hq e1 z (hpos _ _ p11 p13)
-  refine ⟨p11, p13, w1, fun hnf ↦ ?_⟩
-  set c := oqC0 s with hc
-  have mem : ∀ a, Stmt.atom a ∈ [Stmt.atom (.mul (.n c) (.n oqChainP) (.n oqX)), .atom (.load (.n (c + 1)) (.n c) 0),
-      .atom (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 14 true))),
-      .atom (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)), .atom (.mul (.n (c + 4)) (.n oqChainP) (.n oqX)),
-      .atom (.load (.n (c + 3)) (.n (c + 4)) 1)] → a.Holds rd σ := fun a h ↦
+  have w1 := oqQuery_sound_w hs hfin hcd hcd8 hq e1 z (hpos _ _ p10 p12)
+  refine ⟨p10, p12, w1, fun hnf ↦ ?_⟩
+  have mem : ∀ a, Stmt.atom a ∈ [Stmt.atom (.mul (.n (oqC0 s)) (.n oqTerms) (.n oqX)),
+      .atom (.load (.n (oqRes s 13 true)) (.n (oqC0 s)) 0)] → a.Holds rd σ := fun a h ↦
     hA.atom (by simp only [oqLoop0A, hnf, ↓reduceIte, List.mem_append]; exact Or.inl (Or.inr h))
-  have c0 := mem (.mul (.n c) (.n oqChainP) (.n oqX)) (by simp)
-  have c1 := mem (.load (.n (c + 1)) (.n c) 0) (by simp)
-  have c2 := mem (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 14 true))) (by simp)
-  have c3 := mem (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)) (by simp)
-  have c4 := mem (.mul (.n (c + 4)) (.n oqChainP) (.n oqX)) (by simp)
-  have c5 := mem (.load (.n (c + 3)) (.n (c + 4)) 1) (by simp)
-  simp only [Atom.Holds] at c0 c1 c2 c3 c4 c5
+  have c0 := mem (.mul (.n (oqC0 s)) (.n oqTerms) (.n oqX)) (by simp)
+  have c1 := mem (.load (.n (oqRes s 13 true)) (.n (oqC0 s)) 0) (by simp)
+  simp only [Atom.Holds] at c0 c1
   rw [c0, hx, loadHolds_mul_gen_pow, Nat.add_zero] at c1
-  rw [c4, hx, loadHolds_mul_gen_pow, c3, c2] at c5
-  exact ⟨_, c1, c5⟩
+  exact c1
 
 /-! ## A guarded loop's frames -/
 

@@ -64,7 +64,7 @@ theorem armExactS_lq {e : FnId × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ 
     armExactS e.1 = false := by
   simpa using List.all_eq_true.mp lq_not_exactS e he
 
-theorem armExactS_lr {e : FnId × ℕ × ℕ × ℕ × FnId × FnId} (he : e ∈ lrTable) :
+theorem armExactS_lr {e : FnId × ℕ × ℕ × ℕ × FnId × FnId × FnId} (he : e ∈ lrTable) :
     armExactS e.1 = false := by
   simpa using List.all_eq_true.mp lr_not_exactS e he
 

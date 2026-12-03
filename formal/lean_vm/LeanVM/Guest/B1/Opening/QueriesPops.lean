@@ -102,42 +102,34 @@ theorem oqQuery_fallPops (s : Oq) (x bp cap flags coefs hs : V) (b : ℕ) (emit 
 
 /-! ## The loop helpers -/
 
-theorem oqLoop1A_fallPops (s : Oq) (h1 : WinSel σ s (oqCh s 15 true))
+theorem oqLoop1A_fallPops (s : Oq) (h1 : WinSel σ s (oqCh s 14 true))
     (h2 : WinSel σ s (oqCh s (oqE1 s + 2) false)) :
-    FallPops rd σ (oqLoop1A s) (queryPops σ s 15 true ++ queryPops σ s (oqE1 s + 2) false) := by
+    FallPops rd σ (oqLoop1A s) (queryPops σ s 14 true ++ queryPops σ s (oqE1 s + 2) false) := by
   have htail : noWit ((if s.final = 1 then [] else
-      [.atom (.mul (.n (oqC1 s)) (.n oqChainP) (.n oqX)), .atom (.load (.n (oqC1 s + 1)) (.n (oqC1 s)) 0),
-        .atom (.add (.n (oqC1 s + 2)) (.n (oqC1 s + 1)) (.n (oqRes s 15 true))),
-        .atom (.mul (.n (oqC1 s + 3)) (.n (oqC1 s + 2)) (.n oqLamInv)),
-        .atom (.add (.n (oqC1 s + 4)) (.n (oqC1 s + 3)) (.n (oqRes s (oqE1 s + 2) false))),
-        .atom (.mul (.n (oqC1 s + 5)) (.n (oqC1 s + 4)) (.n oqLamInv)),
-        .atom (.mul (.n (oqC1 s + 6)) (.n oqChainP) (.n oqX)),
-        .atom (.load (.n (oqC1 s + 5)) (.n (oqC1 s + 6)) 1)]) ++ oqGuardA (oqG1 s)) = true := by
+      [.atom (.mul (.n (oqC1 s)) (.n oqTerms) (.n 9)), .atom (.load (.n (oqRes s 14 true)) (.n (oqC1 s)) 0),
+        .atom (.load (.n (oqRes s (oqE1 s + 2) false)) (.n (oqC1 s)) 1)]) ++ oqGuardA (oqG1 s)) = true := by
     rw [noWit_append]; split <;> rfl
-  have h := ((((fallPops_noWit (rd := rd) σ (ss := [.atom (.mul (.n 10) (.n oqX) (.n oqX)),
-      .atom (.mul (.n 11) (.n oqPos) (.n 10)), .atom (.mul (.n 12) (.n oqQp) (.n 10)),
-      .atom (.load (.n 13) (.n 11) 0), .atom (.load (.n 14) (.n 12) 0)]) rfl).append
-    (oqQuery_fallPops s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0 h1)).append
-    (fallPops_noWit σ (ss := [.atom (.load (.n (oqE1 s)) (.n 11) 1),
-      .atom (.load (.n (oqE1 s + 1)) (.n 12) 1)]) rfl)).append
+  have h := ((((fallPops_noWit (rd := rd) σ (ss := [.atom (.mul (.n 9) (.n oqX) (.n oqX)),
+      .atom (.mul (.n 10) (.n oqPos) (.n 9)), .atom (.mul (.n 11) (.n oqQp) (.n 9)),
+      .atom (.load (.n 12) (.n 10) 0), .atom (.load (.n 13) (.n 11) 0)]) rfl).append
+    (oqQuery_fallPops s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0 h1)).append
+    (fallPops_noWit σ (ss := [.atom (.load (.n (oqE1 s)) (.n 10) 1),
+      .atom (.load (.n (oqE1 s + 1)) (.n 11) 1)]) rfl)).append
     (oqQuery_fallPops s (.n (oqE1 s)) (.n (oqE1 s + 1)) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs)
-      (oqE1 s + 2) false (oqK1 s 15) h2)).append (fallPops_noWit σ htail)
+      (oqE1 s + 2) false (oqK1 s 14) h2)).append (fallPops_noWit σ htail)
   simp only [List.append_assoc, List.nil_append, List.append_nil] at h
   simpa only [oqLoop1A, List.append_assoc] using h
 
-theorem oqLoop0A_fallPops (s : Oq) (h1 : WinSel σ s (oqCh s 14 true)) :
-    FallPops rd σ (oqLoop0A s) (queryPops σ s 14 true) := by
+theorem oqLoop0A_fallPops (s : Oq) (h1 : WinSel σ s (oqCh s 13 true)) :
+    FallPops rd σ (oqLoop0A s) (queryPops σ s 13 true) := by
   have htail : noWit ((if s.final = 1 then [] else
-      [.atom (.mul (.n (oqC0 s)) (.n oqChainP) (.n oqX)), .atom (.load (.n (oqC0 s + 1)) (.n (oqC0 s)) 0),
-        .atom (.add (.n (oqC0 s + 2)) (.n (oqC0 s + 1)) (.n (oqRes s 14 true))),
-        .atom (.mul (.n (oqC0 s + 3)) (.n (oqC0 s + 2)) (.n oqLamInv)),
-        .atom (.mul (.n (oqC0 s + 4)) (.n oqChainP) (.n oqX)),
-        .atom (.load (.n (oqC0 s + 3)) (.n (oqC0 s + 4)) 1)]) ++ oqGuardA (oqG0 s)) = true := by
+      [.atom (.mul (.n (oqC0 s)) (.n oqTerms) (.n oqX)), .atom (.load (.n (oqRes s 13 true)) (.n (oqC0 s)) 0)]) ++
+      oqGuardA (oqG0 s)) = true := by
     rw [noWit_append]; split <;> rfl
-  have h := ((fallPops_noWit (rd := rd) σ (ss := [.atom (.mul (.n 10) (.n oqPos) (.n oqX)),
-      .atom (.load (.n 11) (.n 10) 0), .atom (.mul (.n 12) (.n oqQp) (.n oqX)),
-      .atom (.load (.n 13) (.n 12) 0)]) rfl).append
-    (oqQuery_fallPops s (.n 11) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0 h1)).append
+  have h := ((fallPops_noWit (rd := rd) σ (ss := [.atom (.mul (.n 9) (.n oqPos) (.n oqX)),
+      .atom (.load (.n 10) (.n 9) 0), .atom (.mul (.n 11) (.n oqQp) (.n oqX)),
+      .atom (.load (.n 12) (.n 11) 0)]) rfl).append
+    (oqQuery_fallPops s (.n 10) (.n 12) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 13 true 0 h1)).append
     (fallPops_noWit σ htail)
   simp only [List.append_assoc, List.nil_append, List.append_nil] at h
   simpa only [oqLoop0A, List.append_assoc] using h
@@ -146,27 +138,27 @@ theorem oqLoop0A_fallPops (s : Oq) (h1 : WinSel σ s (oqCh s 14 true)) :
 
 /-- The start's entries: at level 0 when `odd_g + 1 ≠ 0`, the odd first query's. -/
 def startPops (σ : Val) (s : Oq) : List Pop :=
-  if s.base = 1 ∧ σ (.n 13) ≠ 0 then queryPops σ s 17 true else []
+  if s.base = 1 ∧ σ (.n 10) ≠ 0 then queryPops σ s 13 true else []
 
-theorem oqMainA_fallPops (s : Oq) (hodd : s.base = 1 → σ (.n 13) ≠ 0 → WinSel σ s (oqCh s 17 true)) :
+theorem oqMainA_fallPops (s : Oq) (hodd : s.base = 1 → σ (.n 10) ≠ 0 → WinSel σ s (oqCh s 13 true)) :
     FallPops rd σ (oqMainA s) (startPops σ s) := by
   by_cases hb : s.base = 1
   · rw [oqMainA_one hb]
-    have hodd' : σ (.n 13) ≠ 0 → FallPops rd σ (oqOddT s) (queryPops σ s 17 true) := fun h0 =>
-      fallPops_eq (((fallPops_noWit (rd := rd) σ (ss := [.atom (.load (.n 15) (.n oqMPos) 0),
-        .atom (.load (.n 16) (.n oqMQp) 0)]) rfl).append (oqQuery_fallPops s (.n 15) (.n 16) (.n oqMCap)
-        (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 17 true 0 (hodd hb h0))).append
-        (fallPops_noWit σ (ss := [.atom (.mul (.n (oqEnd s 17 true)) (.n (oqRes s 17 true)) (.n oqMLamInv)),
-          .atom (.load (.n (oqEnd s 17 true)) (.n 11) 0)]) rfl)) (by simp)
-    have hite : FallPops rd σ [.ite (.n 13) oqEvenT (oqOddT s)]
-        (if σ (.n 13) = 0 then [] else queryPops σ s 17 true) := by
+    have hodd' : σ (.n 10) ≠ 0 → FallPops rd σ (oqOddT s) (queryPops σ s 13 true) := fun h0 =>
+      fallPops_eq (((fallPops_noWit (rd := rd) σ (ss := [.atom (.load (.n 11) (.n oqMPos) 0),
+        .atom (.load (.n 12) (.n oqMQp) 0)]) rfl).append (oqQuery_fallPops s (.n 11) (.n 12) (.n oqMCap)
+        (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 13 true 0 (hodd hb h0))).append
+        (fallPops_noWit σ (ss := if s.final = 1 then [] else [.atom (.load (.n (oqRes s 13 true)) (.n oqMTerms) 0)])
+          (by split <;> rfl))) (by simp)
+    have hite : FallPops rd σ [.ite (.n 10) oqEvenT (oqOddT s)]
+        (if σ (.n 10) = 0 then [] else queryPops σ s 13 true) := by
       refine FallPops.ite ?_
-      by_cases h0 : σ (.n 13) = 0
+      by_cases h0 : σ (.n 10) = 0
       · rw [ite_eq_left h0, ite_eq_left h0]; exact fallPops_noWit σ rfl
       · rw [ite_eq_right h0, ite_eq_right h0]; exact hodd' h0
     refine fallPops_eq (((fallPops_noWit σ (ss := oqMainPre) rfl).append hite).append
       (fallPops_noWit σ (ss := oqMainPost s) rfl)) ?_
-    by_cases h0 : σ (.n 13) = 0 <;> simp [startPops, hb, h0]
+    by_cases h0 : σ (.n 10) = 0 <;> simp [startPops, hb, h0]
   · refine fallPops_eq (fallPops_noWit σ ?_) (by simp [startPops, hb])
     simp [oqMainA, hb]; rfl
 

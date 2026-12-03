@@ -31,24 +31,24 @@ theorem oqMain1_completeAtB (fs : FnId → ℕ) (cert : FnId → V → ℕ) (κ 
     (hbm : fm.body = oqMainT s loop)
     (hfl : coreProgram.find? loop = some fl) (hpl : fl.params = oqLoopParams)
     (hbl : fl.body = oqLoop1T s loop) (hlp : coreProgram.loop loop = true)
-    {Lin : Main.Layout} {N : ℕ} (hN : N + 1 < ordG) {ecap eflags ecoefs ehs epos eqp : ℕ}
-    {lamInv : E} {rounds : List FoldRound} {hsv : List E} (hrl : rounds.length = s.folds)
+    {Lin : Main.Layout} {N : ℕ} (hN : N + 1 < ordG) {ecap eflags ecoefs ehs epos eqp eterms : ℕ}
+    {rounds : List FoldRound} {hsv : List E} (hrl : rounds.length = s.folds)
     (hhl : s.final = 1 → hsv.length = s.nHs) {eb qs : ℕ → ℕ} {rows : ℕ → List K}
     {sibs : ℕ → List Digest256}
     (hst : OqStatic s cd rounds hsv qs rows sibs (odd + 2 * N))
-    (hreg : OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eb qs (odd + 2 * N))
+    (hreg : OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eterms eb qs (odd + 2 * N))
     (hmem : ∀ rd, LowDef κ rd → MemL rd Lin →
       OqLinMem rd s cd (ofK (Parameters.addressOfIndex ecap)) (ofK (Parameters.addressOfIndex eflags))
         (ofK (Parameters.addressOfIndex ecoefs)) (ofK (Parameters.addressOfIndex ehs))
-        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp)) rounds hsv eb
-        qs rows sibs (odd + 2 * N)) :
+        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp))
+        (ofK (Parameters.addressOfIndex eterms)) rounds hsv eb qs rows sibs (odd + 2 * N)) :
     CompleteAtB fs cert κ name Lin
-      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags), lamInv,
+      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags),
         ofK (Parameters.addressOfIndex ecoefs), ofK (Parameters.addressOfIndex ehs),
-        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp), gen ^ N, gen ^ odd]
-      (Returns [if s.final = 1 then 0 else
-        oqChain odd s.base lamInv (fun k ↦ foldRow (lanesOf s.base (rows k)) (K.ofBits (qs k)) rounds) N])
-      (fs name + (N + 1) + (N * fs loop + fs (tailKey loop))) :=
+        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp),
+          ofK (Parameters.addressOfIndex eterms), gen ^ N, gen ^ odd]
+      (Returns [])
+      (fs name + (N * fs loop + fs (tailKey loop))) :=
   (oqMain1_completeAtEP fs cert κ hs hfin hb1 hcd hodd hfm hpm hbm hfl hpl hbl hlp hN hrl hhl hst hreg hmem).toE.toB le_rfl
 
 /-- **`opening_queries` deeper is `CompleteAtB`.** -/
@@ -59,24 +59,24 @@ theorem oqMain0_completeAtB (fs : FnId → ℕ) (cert : FnId → V → ℕ) (κ 
     (hbm : fm.body = oqMainT s loop)
     (hfl : coreProgram.find? loop = some fl) (hpl : fl.params = oqLoopParams)
     (hbl : fl.body = oqLoop0T s loop) (hlp : coreProgram.loop loop = true)
-    {Lin : Main.Layout} {N : ℕ} (hN : N + 1 < ordG) {ecap eflags ecoefs ehs epos eqp : ℕ}
-    {lamInv : E} {rounds : List FoldRound} {hsv : List E} (hrl : rounds.length = s.folds)
+    {Lin : Main.Layout} {N : ℕ} (hN : N + 1 < ordG) {ecap eflags ecoefs ehs epos eqp eterms : ℕ}
+    {rounds : List FoldRound} {hsv : List E} (hrl : rounds.length = s.folds)
     (hhl : s.final = 1 → hsv.length = s.nHs) {eb qs : ℕ → ℕ} {rows : ℕ → List K}
     {sibs : ℕ → List Digest256}
     (hst : OqStatic s cd rounds hsv qs rows sibs N)
-    (hreg : OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eb qs N)
+    (hreg : OqLinReg (RegionL Lin) s cd ecap eflags ecoefs ehs epos eqp eterms eb qs N)
     (hmem : ∀ rd, LowDef κ rd → MemL rd Lin →
       OqLinMem rd s cd (ofK (Parameters.addressOfIndex ecap)) (ofK (Parameters.addressOfIndex eflags))
         (ofK (Parameters.addressOfIndex ecoefs)) (ofK (Parameters.addressOfIndex ehs))
-        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp)) rounds hsv eb
-        qs rows sibs N) :
+        (ofK (Parameters.addressOfIndex epos)) (ofK (Parameters.addressOfIndex eqp))
+        (ofK (Parameters.addressOfIndex eterms)) rounds hsv eb qs rows sibs N) :
     CompleteAtB fs cert κ name Lin
-      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags), lamInv,
+      [ofK (Parameters.addressOfIndex ecap), ofK (Parameters.addressOfIndex eflags),
         ofK (Parameters.addressOfIndex ecoefs), ofK (Parameters.addressOfIndex ehs),
-        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp), gen ^ N, gen ^ 0]
-      (Returns [if s.final = 1 then 0 else
-        oqChain 0 s.base lamInv (fun k ↦ foldRow (lanesOf s.base (rows k)) (K.ofBits (qs k)) rounds) N])
-      (fs name + (N + 1) + (N * fs loop + fs (tailKey loop))) :=
+        ofK (Parameters.addressOfIndex epos), ofK (Parameters.addressOfIndex eqp),
+          ofK (Parameters.addressOfIndex eterms), gen ^ N, gen ^ 0]
+      (Returns [])
+      (fs name + (N * fs loop + fs (tailKey loop))) :=
   (oqMain0_completeAtEP fs cert κ hs hfin hb0 hcd hfm hpm hbm hfl hpl hbl hlp hN hrl hhl hst hreg hmem).toE.toB le_rfl
 
 end

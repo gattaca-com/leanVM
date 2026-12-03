@@ -47,7 +47,7 @@ open LeanVM.Guest.B1.VerifySub LeanVM.Guest.B1.Sig LeanVM.Protocol.Compile LeanV
 /-- **The queries of `opening_queries`** of a level of cap depth `cd` from its frame `σ` and its
 loop the frames `loop` of `Vn` (`oqsOf`). -/
 def oqsOfN (s : Oq) (cd odd loop N : ℕ) (rd : Reader) (σ : Val) (Vn : NFrames) : List QW :=
-  (if odd = 1 then [oqQueryW s cd rd (σ (.n 16)) 17 true σ] else []) ++
+  (if odd = 1 then [oqQueryW s cd rd (σ (.n 12)) 13 true σ] else []) ++
     (List.range N).flatMap fun j ↦ oqIterOf s cd rd (Vn loop (gen ^ j :: oqLoopArgs s σ) [])
 
 /-- The shape of the call `c`'s callee. -/
@@ -59,7 +59,7 @@ def levelOsN (rd : Reader) (σ : Val) (Vn : NFrames) (c : OsCall) : List Opening
   let A := c.args.map fun k ↦ σ (.n k)
   let Vq := Vn c.lq A (c.rets.map fun k ↦ σ (.n k))
   (oqsOfN c.shape.oq c.cd c.odd c.loop c.N rd
-    (Vn c.fn (osOqArgs Vq A c.N c.odd) [Vq (.n 18)]) Vn).map (toOpening rd (Vq (.n 7)) c.cd c.depth)
+    (Vn c.fn (osOqArgs Vq A c.N c.odd) []) Vn).map (toOpening rd (Vq (.n 7)) c.cd c.depth)
 
 /-- **The child proof `verify_sub` checks** (`vsPiOf`), the frames numbered, `cl` the cursor's
 length (`cursorLen`). -/
@@ -287,9 +287,9 @@ theorem oqQueryA_eq (s : Oq) (cd : ℕ) (rd : Reader) (bp : E) (b : ℕ) (emit :
 /-- A loop iteration's queries, from its frame (`oqIterOf`). -/
 def oqIterA (s : Oq) (lanes : List ℕ) (cd : ℕ) (rd : Reader) (σ : Val) : List QW :=
   if s.base = 1 then
-    [oqQueryA s lanes cd rd (σ (.n 14)) 15 true σ,
+    [oqQueryA s lanes cd rd (σ (.n 13)) 14 true σ,
       oqQueryA s lanes cd rd (σ (.n (oqE1 s + 1))) (oqE1 s + 2) false σ]
-  else [oqQueryA s lanes cd rd (σ (.n 13)) 14 true σ]
+  else [oqQueryA s lanes cd rd (σ (.n 12)) 13 true σ]
 
 theorem oqIterA_eq (s : Oq) (cd : ℕ) (rd : Reader) (σ : Val) :
     oqIterA s gLanes cd rd σ = oqIterOf s cd rd σ := by
@@ -315,7 +315,7 @@ theorem oqItersFrom_gen (s : Oq) (cd loop : ℕ) (rd : Reader) (Vn : NFrames) (l
 iteration's frame at the next power of `g`, each query's position once. -/
 def oqsOfA (s : Oq) (lanes : List ℕ) (cd odd loop N : ℕ) (rd : Reader) (σ : Val)
     (Vn : NFrames) : List QW :=
-  (if odd = 1 then [oqQueryA s lanes cd rd (σ (.n 16)) 17 true σ] else []) ++
+  (if odd = 1 then [oqQueryA s lanes cd rd (σ (.n 12)) 13 true σ] else []) ++
     oqItersFrom s lanes cd loop rd Vn (oqLoopArgs s σ) N 1
 
 theorem oqsOfA_eq (s : Oq) (cd odd loop N : ℕ) (rd : Reader) (σ : Val) (Vn : NFrames) :
@@ -330,11 +330,11 @@ call's argument words `a` given (`levelOsN`). -/
 def levelOsAt (lanes : List ℕ) (rd : Reader) (fr : Val) (Vn : NFrames) (c : OsCall) (a : List E) :
     List Opening :=
   (oqsOfA c.shape.oq lanes c.cd c.odd c.loop c.N rd
-    (Vn c.fn a [fr (.n 18)]) Vn).map (toOpening rd (fr (.n 7)) c.cd c.depth)
+    (Vn c.fn a []) Vn).map (toOpening rd (fr (.n 7)) c.cd c.depth)
 
 /-- The `opening_queries` call's argument words (`osOqArgs`), the powers of `g` taken in `K`. -/
 def oqCallArgs (fr : Val) (A : List E) (N odd : ℕ) : List E :=
-  [fr (.n 13), fr (.n 15), A.getD 1 0, A.getD 2 0, A.getD 3 0, A.getD 4 0, A.getD 5 0,
+  [fr (.n 15), fr (.n 17), A.getD 2 0, A.getD 3 0, A.getD 4 0, A.getD 5 0, fr (.n 13),
     ofK (Parameters.g ^ N), ofK (Parameters.g ^ odd)]
 
 theorem oqCallArgs_eq (fr : Val) (A : List E) (N odd : ℕ) :

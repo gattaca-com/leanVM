@@ -91,10 +91,10 @@ def lpLoopA (c : OsCfg) (l : ℕ) : FnId :=
   ((lpTable.find? fun e ↦ e.2.2.1 == lv.depth && e.2.2.2 == lv.capDepth).map (·.2.1)).getD 0
 
 /-- Level `l`'s `level_residual` loops, from `lrTable`'s entry of its columns and high part. -/
-def lrLoopsA (c : OsCfg) (l : ℕ) : FnId × FnId :=
+def lrLoopsA (c : OsCfg) (l : ℕ) : FnId × FnId × FnId :=
   let lv := osLvA c l
   ((lrTable.find? fun e ↦ e.2.1 == lv.logCols && e.2.2.1 == lv.folds && e.2.2.2.1 == lv.highBits).map
-    (·.2.2.2.2)).getD (0, 0)
+    (·.2.2.2.2)).getD (0, 0, 0)
 
 /-- **Level `l`'s decided facts.** -/
 def LvFacts (c : OsCfg) (l : ℕ) : Prop :=
@@ -105,7 +105,7 @@ def LvFacts (c : OsCfg) (l : ℕ) : Prop :=
     (if l = c.yrLevel then c.yrLen + (osLvA c l).folds else 0),
     (if l = c.yrLevel then c.yrLog + 1 else 0), (if l = c.yrLevel then 1 else 0)) ∈ lqTable ∧
   (l < c.yrLevel → (osResidualName (osLvA c l), (osLvA c l).logCols, (osLvA c l).folds,
-    (osLvA c l).highBits, (lrLoopsA c l).1, (lrLoopsA c l).2) ∈ lrTable ∧
+    (osLvA c l).highBits, (lrLoopsA c l).1, (lrLoopsA c l).2.1, (lrLoopsA c l).2.2) ∈ lrTable ∧
     resBatch ≤ (osLvA c l).queries ∧ (osLvA c l).queries ≤ 2 ^ 20) ∧
   (osLvA c l).posOff = ((c.levels.take l).map fun lv ↦ lv.squeezes * (128 / lv.depth)).sum ∧
   (osLvA c l).queries ≤ (osLvA c l).squeezes * (128 / (osLvA c l).depth) ∧
@@ -127,7 +127,7 @@ def LvFactsS (S : OqShape) (c : OsCfg) (l : ℕ) : Prop :=
     (if l = c.yrLevel then c.yrLen + (osLvA c l).folds else 0),
     (if l = c.yrLevel then c.yrLog + 1 else 0), (if l = c.yrLevel then 1 else 0)) ∈ lqTable.map (·.2) ∧
   (l < c.yrLevel → ((osLvA c l).logCols, (osLvA c l).folds, (osLvA c l).highBits, (lrLoopsA c l).1,
-    (lrLoopsA c l).2) ∈ lrTable.map (·.2) ∧
+    (lrLoopsA c l).2.1, (lrLoopsA c l).2.2) ∈ lrTable.map (·.2) ∧
     resBatch ≤ (osLvA c l).queries ∧ (osLvA c l).queries ≤ 2 ^ 20) ∧
   (osLvA c l).posOff = ((c.levels.take l).map fun lv ↦ lv.squeezes * (128 / lv.depth)).sum ∧
   (osLvA c l).queries ≤ (osLvA c l).squeezes * (128 / (osLvA c l).depth) ∧

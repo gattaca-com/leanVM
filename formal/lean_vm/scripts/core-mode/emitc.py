@@ -1136,6 +1136,18 @@ class Solver:
             else:
                 self.stats['mrg'] += 1
                 return ws
+        # `mrgE 1 g^k`: a symbolic upper bound below `g^(k+1)` by a fact, the run inside its constant prefix to `g^k`, at
+        # most 8 cells past the lower bound (a write under a guard `x ≠ 1`, `e(x) < 2`)
+        if S0 and not lo[0] and hi[0]:
+            for k in range(lo[1] + 1, lo[1] + 9):
+                f = self.fact(st, hi, ((), k + 1))
+                if f is None:
+                    continue
+                w = self.run1(st, (base, S0, lo, ((), k)))
+                if w is not None:
+                    self.stats['mrgE1'] += 1
+                    return [('mrgE', 1, ((), k), sorted(set(f)))] + w
+                break
         return None
 
     def ptr(self, st, c, offs):

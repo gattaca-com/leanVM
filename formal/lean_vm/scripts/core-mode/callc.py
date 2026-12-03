@@ -1307,7 +1307,9 @@ def windows_of(k, r, po, epo, shared):
                 files.update(genfiles.merge(arm, {os.path.join(d, first + '.lean'): (
                     f'{base}.{first}', None, [os.path.join(d, 'Def.lean'), os.path.join(d, first + '.lean')])}, None))
         return files
-    if heapwin.fn_cost(k, H, sigOf) <= heapwin.BUDGET:
+    # a certificate with continuations checked in each branch (`HCert.dups`) is one evaluation: the windows'
+    # head (`headOkF`) takes none, and the continuation sits inside the duplicated `ite` anyway
+    if H.dups or heapwin.fn_cost(k, H, sigOf) <= heapwin.BUDGET:
         return files
     gen = dict(root='LeanVM.Guest.CoreMode.GenW', sub='HeapWG', final='heap_okW',
                pre=f'{hcsig_ref(k)[:-len("sig")]}sig_pre' if in_sigs(k, r, shared) else 'sig_pre',

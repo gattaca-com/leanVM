@@ -84,7 +84,7 @@ theorem loopQueryR_le (h : ReadOK d L dl₀ pdl₀ cW cL) {T : CellTabs} (hT : T
 theorem oqItersR_le (h : ReadOK d L dl₀ pdl₀ cW cL) {T : CellTabs} (hT : TabsSmall T)
     (c : Guest.Fast.OsCall) (s : Guest.B1.Oq)
     (hs : s.base < 2 ^ 64) (hf : s.folds ≤ 6) (hsh : c.sh < 2 ^ 20) (hD : s.pd + c.cd ≤ 40)
-    {la : List E} (hla : la.length = 9) :
+    {la : List E} (hla : la.length = 8) :
     ∀ (n : ℕ) (x : E), n < 2 ^ 64 →
       Auto.LeanVM.Guest.DecodeR.oqItersR.c0.price T d L c s la n x ≤
         n * (2 * loopQM cW s c.cd + 40000) + 100

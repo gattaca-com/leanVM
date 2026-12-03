@@ -8,12 +8,13 @@ module
 
 public import LeanVM.Guest.B1.Place.LqProof
 public import LeanVM.Guest.B1.Place.LpBound
+public import LeanVM.Guest.B1.Place.WsPlace
 
 /-!
 # `level_queries` within a words bound
 
-`lqN`: `level_queries`' words, its frame, its cap and flags, `verify_merkle_cap`'s frame and
-`opening_queries`' `oqBound`. `LqAtE`: `level_queries` placed at an entry of `lqTable` by a tree of exactly `lqN` words. `lq_bound`: frames
+`lqN`: `level_queries`' words, its frame, its cap, flags and terms, `verify_merkle_cap`'s frame,
+`opening_queries`' `oqBound` and, at a non-final level, `weighted_sum`'s `wsN`. `LqAtE`: `level_queries` placed at an entry of `lqTable` by a tree of exactly `lqN` words. `lq_bound`: frames
 below `2^32`, placed after a fresh copy of an instance's words (the rounds, the high part, the
 positions, the window pointers and the windows), `level_queries` holds on a fresh memory, so a
 words bound of its trees is at least `lqN`.
@@ -29,12 +30,13 @@ open LeanVM.Protocol.Verifier hiding Layout
 
 @[expose] public section
 
-/-- `level_queries`' words: its frame, its cap and flags, `verify_merkle_cap`'s frame and
-`opening_queries`' words. -/
+/-- `level_queries`' words: its frame, its cap, flags and terms, `verify_merkle_cap`'s frame,
+`opening_queries`' words and, at a non-final level, `weighted_sum`'s. -/
 def lqN (fs : FnId → ℕ) (name : FnId) (q base folds leaf d cd mu nhs hbits fin : ℕ) : ℕ :=
-  fs name + 5 * 2 ^ cd + fs (merkleCapName cd) +
+  fs name + (5 * 2 ^ cd + q) + (fs (merkleCapName cd) +
     oqBound fs (lqOqN base folds leaf d cd mu nhs hbits fin)
-      (oqLoopOf (lqOqN base folds leaf d cd mu nhs hbits fin)) (lqIters q base)
+      (oqLoopOf (lqOqN base folds leaf d cd mu nhs hbits fin)) (lqIters q base) +
+    if fin = 1 then 0 else wsN fs wsEntry.1 wsEntry.2.1 wsEntry.2.2 q)
 
 /-- **`level_queries` placed at an entry of `lqTable`, by a tree of exactly `lqN` words.** -/
 def LqAtE (fs : FnId → ℕ) (cert : FnId → V → ℕ) (κ : ℕ) (name : FnId)
@@ -75,6 +77,17 @@ theorem lqN_lt {fs : FnId → ℕ} {name : FnId} {q base folds leaf d cd mu nhs 
     (hfs : ∀ f, fs f < 2 ^ 32) (hS : LqSmall q base folds leaf d cd mu nhs hbits fin) :
     lqN fs name q base folds leaf d cd mu nhs hbits fin < 2 ^ 50 := by
   obtain ⟨hq, hcd, -, -, -⟩ := hS
+  have hws : wsN fs wsEntry.1 wsEntry.2.1 wsEntry.2.2 q < 2 ^ 45 := by
+    unfold wsN
+    have hrb : resBatch = 8 := rfl
+    have h1 : q / resBatch ≤ 1024 := by rw [hrb]; omega
+    have h2 : q % resBatch < 8 := by rw [hrb]; omega
+    have f1 := hfs wsEntry.1
+    have f2 : q / resBatch * fs wsEntry.2.1 ≤ 1024 * 2 ^ 32 := Nat.mul_le_mul h1 (hfs _).le
+    have f3 : q % resBatch * fs wsEntry.2.2 ≤ 8 * 2 ^ 32 := Nat.mul_le_mul h2.le (hfs _).le
+    have f4 := hfs (tailKey wsEntry.2.1)
+    have f5 := hfs (tailKey wsEntry.2.2)
+    omega
   unfold lqN oqBound
   have hN : lqIters q base ≤ 1024 := by unfold lqIters; split <;> omega
   have h2 : 2 ^ cd ≤ 2 ^ 8 := Nat.pow_le_pow_right (by omega) hcd
@@ -84,7 +97,7 @@ theorem lqN_lt {fs : FnId → ℕ} {name : FnId} {q base folds leaf d cd mu nhs 
   have e4 : lqIters q base * fs (oqLoopOf (lqOqN base folds leaf d cd mu nhs hbits fin)) ≤
       1024 * 2 ^ 32 := Nat.mul_le_mul hN (hfs _).le
   have e5 := hfs (tailKey (oqLoopOf (lqOqN base folds leaf d cd mu nhs hbits fin)))
-  omega
+  split <;> omega
 
 set_option maxHeartbeats 800000 in
 /-- **A fresh copy of a queries' words**: the rounds, the high part, the positions, the window

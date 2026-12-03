@@ -24,7 +24,7 @@ and the frame map `V`, reading words only.
   rounds' two words each (no grind: `grindingBits 2 = 0`);
 * `osQCallOf c lvl lv s`: the arguments and returns of level `lvl`'s `level_queries` dispatch
   from the state `s` before it (`osPreQ`); its `opening_queries` call is in the callee's frame
-  (`osOqArgs`: the cap and flags its hints, then its own arguments but `λ`);
+  (`osOqArgs`: the cap and flags its hints, its own arguments but `λ` and `λ⁻¹`, the terms);
 * `open_stacked_osW rd m r σ V`: at the rate `r`'s configuration `osCfgR m (r - 1)`, the words at
   the cursor `σ 9`, and each level's openings off its `opening_queries` call (`osLevelW`:
   `oqsOf` with the cap's siblings, `toOpening`).
@@ -46,10 +46,10 @@ def osReadN (rd : Reader) (p : E) (n : ℕ) : List E := (List.range n).map (osMe
 /-! ## The levels' `level_queries` calls -/
 
 /-- The `opening_queries` call's arguments in `level_queries`' frame `Vq` on the arguments `A`:
-the cap and its flags offset past the levels above the cap's leaves (cells `13`, `15`), `A` but `λ`,
-`g^N`, `g^odd`. -/
+the cap and its flags offset past the levels above the cap's leaves (cells `15`, `17`), `A` but
+`λ` and `λ⁻¹`, the terms (cell `13`), `g^N`, `g^odd`. -/
 def osOqArgs (Vq : Val) (A : List E) (N odd : ℕ) : List E :=
-  [Vq (.n 13), Vq (.n 15), A.getD 1 0, A.getD 2 0, A.getD 3 0, A.getD 4 0, A.getD 5 0, gen ^ N, gen ^ odd]
+  [Vq (.n 15), Vq (.n 17), A.getD 2 0, A.getD 3 0, A.getD 4 0, A.getD 5 0, Vq (.n 13), gen ^ N, gen ^ odd]
 
 /-! ## The openings -/
 
@@ -78,7 +78,7 @@ def osLevelW (rd : Reader) (V : FrameMap) (c : OsCfg) (lvl : ℕ) (lv : OsLv) (a
   let N := lv.queries / (1 + lvBase lvl)
   let odd := lv.queries % (1 + lvBase lvl)
   (oqsOf (oqShapeOf n).oq lv.capDepth odd (oqLoopOf n) N rd
-      (V n (osOqArgs Vq args N odd) [Vq (.n 18)]) V).map
+      (V n (osOqArgs Vq args N odd) []) V).map
     (toOpening rd (Vq (.n 7)) lv.capDepth lv.depth)
 
 /-- **The witness's openings** of the levels from `lvl`: each level's at its `level_queries`

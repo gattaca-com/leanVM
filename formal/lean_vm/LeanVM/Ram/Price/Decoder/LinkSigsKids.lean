@@ -257,7 +257,7 @@ theorem subArgs_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSma
 theorem decKid_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmall T)
     (L : MemoryImage κ) {W : LeanVM.Guest.Fast.WhirTabs} {Vs : ℕ} {tx ts : Array ℕ × Array ℕ}
     (hx : Region tx) (hs : Region ts) {c : ℕ} (hc : c < 2 ^ 34)
-    (hvs : vsPiRC.price T W d L dl₀ pdl₀ (frR d 19 (subArgsR T d L c) []) ≤ Vs) :
+    (hvs : vsPiRC.price T W d L dl₀ pdl₀ (frR d (fn_idx% verify_sub) (subArgsR T d L c) []) ≤ Vs) :
     decKidRC.price T W d L dl₀ pdl₀ tx ts c ≤
       (kidStmtR T d L dl₀ tx ts c).claims.xmss.length * 54300 +
         (kidStmtR T d L dl₀ tx ts c).claims.sphincs.length * 54300 + 902500 + 2 * Dl + Vs := by
@@ -267,7 +267,7 @@ theorem decKid_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmal
   have := cellPow_le (c := 24 * c) (k := 39) (by omega) (by omega)
   have := wordsFromR_le (h L) 24 ((mw T d L 394).limb 0 * addressOfIndex (24 * c)) (by omega)
   have := fixedOfCells_le (wordsFromR d L ((mw T d L 394).limb 0 * addressOfIndex (24 * c)) 24)
-  have := fr_le (h L) 19 (subArgsR T d L c) [] (w := 6) rfl (by omega)
+  have := fr_le (h L) (fn_idx% verify_sub) (subArgsR T d L c) [] (w := 6) rfl (by omega)
   rw [decKidRC.price_eq]
   bound_ops
   link_norm
@@ -282,7 +282,7 @@ theorem kids_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmall 
     (L : MemoryImage κ) {W : LeanVM.Guest.Fast.WhirTabs} {Vs : ℕ} {tx ts : Array ℕ × Array ℕ}
     (hx : Region tx) (hs : Region ts) : ∀ n c, c + n ≤ 2 ^ 34 →
       (∀ c', c ≤ c' → c' < c + n →
-        vsPiRC.price T W d L dl₀ pdl₀ (frR d 19 (subArgsR T d L c') []) ≤ Vs) →
+        vsPiRC.price T W d L dl₀ pdl₀ (frR d (fn_idx% verify_sub) (subArgsR T d L c') []) ≤ Vs) →
       kidsR.c0.price T W d L dl₀ pdl₀ tx ts n c ≤
         kidClaims (kidsR T W d L dl₀ tx ts n c) * 54300 + n * (903000 + 2 * Dl + Vs) + 76
   | 0, c, _, _ => by

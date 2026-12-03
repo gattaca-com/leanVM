@@ -1,7 +1,7 @@
 /-
   LeanVM.Guest.B1.Opening.QueriesPlaced10
 
-  The region `opening_queries`' loop reads, and when it is entered.
+  When `opening_queries`' loop is entered.
 -/
 
 module
@@ -10,10 +10,9 @@ public import LeanVM.Guest.B1.Opening.QueriesPlaced9
 import LeanVM.Guest.Value.FieldBits
 
 /-!
-# The loop's region
+# The loop's entry
 
-`oqLoopR`: the loop reads the caller's region and the chain buffer. `one_add_gen_pow`: the loop is
-entered (`1 + g^N ≠ 0`) exactly when `N ≠ 0`.
+`one_add_gen_pow`: the loop is entered (`1 + g^N ≠ 0`) exactly when `N ≠ 0`.
 -/
 
 namespace LeanVM.Guest.B1
@@ -22,9 +21,6 @@ open LeanVM.Parameters LeanVM.Semantics LeanVM.Guest.Core LeanVM.Guest.Value Lea
 open LeanVM.Protocol LeanVM.Protocol.KeccakHash LeanVM.Protocol.Compile LeanVM.Protocol.Verifier
 
 @[expose] public section
-
-/-- The region of the loop: the caller's and the chain buffer. -/
-def oqLoopR (R : ℕ → Prop) (b n : ℕ) (i : ℕ) : Prop := R i ∨ (b ≤ i ∧ i < b + n)
 
 theorem one_add_gen_pow {N : ℕ} (hN : N + 1 < ordG) : (1 + gen ^ N ≠ 0 ↔ N ≠ 0) := by
   constructor

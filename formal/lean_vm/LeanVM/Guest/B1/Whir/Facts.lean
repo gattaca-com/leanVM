@@ -8,7 +8,7 @@
 module
 
 public import LeanVM.Guest.B1.Whir.Levels
-public import LeanVM.Guest.B1.Whir.LrSound
+public import LeanVM.Guest.B1.Whir.WsSound
 public import LeanVM.Guest.B1.Fs.Message
 public import LeanVM.Guest.B1.Eq.MeaningP
 public import LeanVM.Guest.B1.Merkle.Meaning
@@ -105,10 +105,11 @@ instance (c : OsCfg) (lvl : ℕ) (lv : OsLv) : Decidable (LqOk c lvl lv) :=
 /-- `level_residual`'s specialization at the row, in `lrTable`, its query count in range. -/
 def LrOk (lv : OsLv) : Prop :=
   (osResidualName lv, lv.logCols, lv.folds, lv.highBits, (lrLoopsOf (osResidualName lv)).1,
-    (lrLoopsOf (osResidualName lv)).2) ∈ lrTable ∧ resBatch ≤ lv.queries ∧ lv.queries < ordG
+    (lrLoopsOf (osResidualName lv)).2.1, (lrLoopsOf (osResidualName lv)).2.2) ∈ lrTable ∧
+    resBatch ≤ lv.queries ∧ lv.queries < ordG
 
 instance (lv : OsLv) : Decidable (LrOk lv) :=
-  decidable_of_iff ((lv.logCols, lv.folds, lv.highBits, (lrLoopsK lv).1, (lrLoopsK lv).2) ∈
+  decidable_of_iff ((lv.logCols, lv.folds, lv.highBits, (lrLoopsK lv).1, (lrLoopsK lv).2.1, (lrLoopsK lv).2.2) ∈
       lrTable.map (·.2) ∧ resBatch ≤ lv.queries ∧ lv.queries < ordG) <| by
     unfold LrOk
     rw [lr_mem, lrLoopsOf_eq]
@@ -128,13 +129,21 @@ theorem lqOk_fn {c : OsCfg} {lvl : ℕ} {lv : OsLv} (h : LqOk c lvl lv) :
 
 theorem lrOk_fn {lv : OsLv} (h : LrOk lv) :
     FnIs (osResidualName lv) (osParams 6)
-        (lrBody (lrLoopsOf (osResidualName lv)).1 (lrLoopsOf (osResidualName lv)).2) ∧
+        (lrBody (lrLoopsOf (osResidualName lv)).1 (lrLoopsOf (osResidualName lv)).2.1
+          (lrLoopsOf (osResidualName lv)).2.2) ∧
       FnIs (lrLoopsOf (osResidualName lv)).1 (osParams 7)
         (lrLoop1Body lv.logCols lv.folds lv.highBits (lrLoopsOf (osResidualName lv)).1) ∧
-      FnIs (lrLoopsOf (osResidualName lv)).2 (osParams 7)
-        (lrLoop2Body lv.logCols lv.folds lv.highBits (lrLoopsOf (osResidualName lv)).2) := by
+      FnIs (lrLoopsOf (osResidualName lv)).2.1 (osParams 5) (lrFoldBody (lrLoopsOf (osResidualName lv)).2.1) ∧
+      FnIs (lrLoopsOf (osResidualName lv)).2.2 (osParams 7)
+        (lrLoop2Body lv.logCols lv.folds lv.highBits (lrLoopsOf (osResidualName lv)).2.2) := by
   have := lrTable_ok _ h.1
   exact this
+
+/-- **`weighted_sum` establishes its meaning** (`wsTable`'s entry, `ws_sound`). -/
+theorem weighted_sum_holds (rd : Reader) {args rets : List E}
+    (h : coreProgram.Rel rd fn_idx% «weighted_sum» args rets) : MeaningWeightedSum rd args rets := by
+  obtain ⟨hf, h1, h2⟩ := wsTable_ok _ (List.mem_cons_self ..)
+  exact ws_sound hf h1 h2 h
 
 /-! ## A level's facts -/
 

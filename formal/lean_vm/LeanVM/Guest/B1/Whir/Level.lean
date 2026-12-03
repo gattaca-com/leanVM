@@ -12,6 +12,7 @@ public import LeanVM.Guest.B1.Whir.LevelB
 public import LeanVM.Guest.B1.Opening.QueriesAllW
 public import LeanVM.Guest.B1.Whir.LpSound
 public import LeanVM.Guest.B1.Whir.LqSound
+public import LeanVM.Guest.B1.Whir.WsSound
 public import LeanVM.Guest.B1.Whir.DataSpec
 public import LeanVM.Guest.B1.Main.Frames
 public import LeanVM.Guest.Data.NameStrings
@@ -58,13 +59,14 @@ theorem lvCount (q lvl : ℕ) :
 
 /-- **The level's queries, unfolded**: the `level_queries` call's frame `Vq` holds the cap and its
 flags (cells `7`, `9`), checked to the root it returns, which is that in `level_roots`, the cap and
-flags offset past the levels above the leaves (cells `13`, `15`), and its `opening_queries` call,
-whose return is the batch; `λ^n` is `λ`'s power. -/
+flags offset past the levels above the leaves (cells `15`, `17`), its `opening_queries` call writing
+the terms (cell `13`), and the batch: at a non-final level `weighted_sum`'s over the terms, at the
+final level `0`; `λ^n` is `λ`'s power. -/
 theorem osLq_sound {V : FrameMap} (hU : UnfoldsV rd C V) {c : OsCfg} {lvl : ℕ} {lv : OsLv}
     {st : OsSt} (hr : LvRate σ c lvl lv)
     (hlq : FnIs (osQueriesName c lvl lv) (osParams 6) (osLqBody c lvl lv))
     (hit : lv.queries / (1 + lvBase lvl) < u128Bound) (hcd8 : lv.capDepth ≤ 8)
-    (hpwQ : digitsVal (osPowDigits lv.queries) 1 = lv.queries)
+    (hqu : lv.queries < u128Bound) (hpwQ : digitsVal (osPowDigits lv.queries) 1 = lv.queries)
     (hm : MatsOk σ st.mats) (hf : 2 * lv.foldsOff < u128Bound)
     (hh : lvl * hsStride < u128Bound) (hlp : σ (.n st.lp) = σ (.n osQpos) * gen ^ lv.posOff)
     (hlw : σ (.n st.lw) = σ (.n osQbp) * gen ^ lv.posOff)
@@ -74,11 +76,13 @@ theorem osLq_sound {V : FrameMap} (hU : UnfoldsV rd C V) {c : OsCfg} {lvl : ℕ}
     (osQCallOf c lvl lv st).1.map σ = A ∧
       C (merkleCapName lv.capDepth) [Vq (.n 7), Vq (.n 9)]
         [Vq (.n 10), Vq (.n 11)] ∧
-      Vq (.n 13) = Vq (.n 7) * gen ^ 2 ^ (lv.capDepth + 1) ∧
-      Vq (.n 15) = Vq (.n 9) * gen ^ 2 ^ (lv.capDepth - 1) ∧
+      Vq (.n 15) = Vq (.n 7) * gen ^ 2 ^ (lv.capDepth + 1) ∧
+      Vq (.n 17) = Vq (.n 9) * gen ^ 2 ^ (lv.capDepth - 1) ∧
       C (osOqName c lvl lv)
-        (osOqArgs Vq A (lv.queries / (1 + lvBase lvl)) (lv.queries % (1 + lvBase lvl))) [Vq (.n 18)] ∧
-      σ (.n (osQueries c lvl lv st).2.batched) = Vq (.n 18) ∧
+        (osOqArgs Vq A (lv.queries / (1 + lvBase lvl)) (lv.queries % (1 + lvBase lvl))) [] ∧
+      (lvl = c.yrLevel → σ (.n (osQueries c lvl lv st).2.batched) = 0) ∧
+      (lvl ≠ c.yrLevel → C fn_idx% «weighted_sum» [Vq (.n 13), A.getD 1 0, gen ^ (lv.queries / resBatch),
+          gen ^ (lv.queries % resBatch)] [Vq (.n 22)] ∧ σ (.n (osQueries c lvl lv st).2.batched) = Vq (.n 22)) ∧
       σ (.n (osQueries c lvl lv st).2.lamPow) = A.getD 0 0 ^ lv.queries ∧
       LoadHolds rd (σ (.n osRoots)) (2 * lvl) (Vq (.n 10)) ∧
       LoadHolds rd (σ (.n osRoots)) (2 * lvl + 1) (Vq (.n 11)) ∧
@@ -97,15 +101,38 @@ theorem osLq_sound {V : FrameMap} (hU : UnfoldsV rd C V) {c : OsCfg} {lvl : ℕ}
     lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) (by omega : lv.capDepth - 1 ≤ 9)) (by decide)
   have hU' := lq_unfold hU hlq (by rw [lqIters_base]; exact hit)
     (by rw [lqOdd_base]; exact lt_of_le_of_lt (lvOdd_le _ _) (by unfold lvBase u128Bound; split_ifs <;> norm_num))
-    hc1 hc2 hpwQ hC
-  obtain ⟨-, hcap, h13, h15, hoq, hret⟩ := hU'
+    hc1 hc2 hqu hpwQ hC
+  obtain ⟨-, hcap, h15, h17, hoq, hfin, hmid⟩ := hU'
   rw [lqIters_base, lqOdd_base] at hoq
-  have hret' := hR.symm.trans hret
-  simp only [List.cons.injEq, and_true] at hret'
-  obtain ⟨e0, e1, e2, e3⟩ := hret'
-  rw [e0] at l0
-  rw [e1] at l1
-  exact ⟨ha, hcap, h13, h15, hoq, e2, e3, l0, l1, hm', hst⟩
+  refine ⟨ha, hcap, h15, h17, hoq, fun hy ↦ ?_, fun hy ↦ ?_, ?_, ?_, ?_, hm', hst⟩
+  · have hret' := hR.symm.trans (hfin (by simp [hy]))
+    simp only [List.cons.injEq, and_true] at hret'
+    exact hret'.2.2.1
+  · obtain ⟨hws, hret⟩ := hmid (by simp [hy])
+    have hret' := hR.symm.trans hret
+    simp only [List.cons.injEq, and_true] at hret'
+    exact ⟨hws, hret'.2.2.1⟩
+  · by_cases hy : lvl = c.yrLevel
+    · have hret' := hR.symm.trans (hfin (by simp [hy]))
+      simp only [List.cons.injEq, and_true] at hret'
+      exact hret'.2.2.2
+    · have hret' := hR.symm.trans (hmid (by simp [hy])).2
+      simp only [List.cons.injEq, and_true] at hret'
+      exact hret'.2.2.2
+  · by_cases hy : lvl = c.yrLevel
+    · have hret' := hR.symm.trans (hfin (by simp [hy]))
+      simp only [List.cons.injEq, and_true] at hret'
+      rw [hret'.1] at l0; exact l0
+    · have hret' := hR.symm.trans (hmid (by simp [hy])).2
+      simp only [List.cons.injEq, and_true] at hret'
+      rw [hret'.1] at l0; exact l0
+  · by_cases hy : lvl = c.yrLevel
+    · have hret' := hR.symm.trans (hfin (by simp [hy]))
+      simp only [List.cons.injEq, and_true] at hret'
+      rw [hret'.2.1] at l1; exact l1
+    · have hret' := hR.symm.trans (hmid (by simp [hy])).2
+      simp only [List.cons.injEq, and_true] at hret'
+      rw [hret'.2.1] at l1; exact l1
 
 /-! ## The positions -/
 
@@ -322,6 +349,7 @@ structure MidFacts (c : OsCfg) (logN lvl : ℕ) (lv : OsLv) (level next : Whir.L
   qsh : ∃ loop sh, QShapeOk c lvl lv 0 loop sh
   N : lv.queries / (1 + if lvl = 0 then 1 else 0) < ordG
   it : lv.queries / (1 + lvBase lvl) < u128Bound
+  qo : lv.queries < ordG
 
 /-- A non-final level's callees, by their meanings. -/
 structure MidCalls (rd : Reader) (C : CallRel) (σ : Val) (c : OsCfg) (lvl : ℕ) (lv : OsLv) :
@@ -338,6 +366,7 @@ structure MidCalls (rd : Reader) (C : CallRel) (σ : Val) (c : OsCfg) (lvl : ℕ
   cap : ∀ a r, C (merkleCapName lv.capDepth) a r →
     MeaningVerifyMerkleCap lv.capDepth rd a r
   iz : ∀ a r, C fn_idx% «is_zero» a r → MeaningIsZero a r
+  ws : ∀ a r, C fn_idx% «weighted_sum» a r → MeaningWeightedSum rd a r
 
 theorem lanesOf_base (lvl : ℕ) : lanesOf (if lvl = 0 then 1 else 0) = specLanes lvl := by
   funext row

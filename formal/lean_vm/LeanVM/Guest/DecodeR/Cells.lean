@@ -374,31 +374,31 @@ theorem osCallWords_at {j ci t : ℕ} (hj : j < osCallsTab.length) (hci : ci < o
 theorem lqWords_at {j ci t : ℕ} (hj : j < osCallsTab.length) (hci : ci < osMaxCalls)
     (ht : t < 4) :
     siteAt cellTabs.lqWords ((j * osMaxCalls + ci) * 4 + t) =
-      cellOf (osCallAt j ci).lq ([13, 15, 18, 7].getD t 0) := by
+      cellOf (osCallAt j ci).lq ([15, 17, 13, 7].getD t 0) := by
   obtain ⟨h3, h4⟩ := key_div (j := j) hci
   refine (siteAt_rows (lqWords_ok conts) (key_lt hj hci) ht).trans ?_
   simp only [natSeq_eq, h3, h4, row_val, Nat.zero_add]
 
 theorem oqFnHeads_at {sh : ℕ} (hsh : sh < nShapes) :
-    siteAt cellTabs.oqFnHeads sh = cellOf (oqRep sh).fn 16 :=
+    siteAt cellTabs.oqFnHeads sh = cellOf (oqRep sh).fn 12 :=
   siteAt_pts (oqFnHeads_ok conts) hsh
 
 theorem getD_range_lt {n j : ℕ} (hj : j < n) : (List.range n).getD j 0 = j := by
   rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_range]
 
 theorem oqFnRows_at {sh j : ℕ} (hsh : sh < nShapes) (hj : j < oqRowMax) :
-    siteAt cellTabs.oqFnRows (sh * oqRowMax + j) = cellOf (oqRep sh).fn (17 + j) := by
+    siteAt cellTabs.oqFnRows (sh * oqRowMax + j) = cellOf (oqRep sh).fn (13 + j) := by
   refine (siteAt_rows (oqFnRows_ok conts) hsh hj).trans ?_
   rw [row_val, getD_range_lt hj]
 
 theorem oqFnSibs_at {sh j : ℕ} (hsh : sh < nShapes) (hj : j < oqSibMax) :
     siteAt cellTabs.oqFnSibs (sh * oqSibMax + j) =
-      cellOf (oqRep sh).fn (oqCh (oqS sh) 17 true + j) := by
+      cellOf (oqRep sh).fn (oqCh (oqS sh) 13 true + j) := by
   refine (siteAt_rows (oqFnSibs_ok conts) hsh hj).trans ?_
   rw [row_val, getD_range_lt hj]
 
-theorem oqFnArgs_at {sh t : ℕ} (hsh : sh < nShapes) (ht : t < 9) :
-    siteAt cellTabs.oqFnArgs (sh * 9 + t) = cellOf (oqRep sh).fn (oqArgVal (oqS sh) t) := by
+theorem oqFnArgs_at {sh t : ℕ} (hsh : sh < nShapes) (ht : t < 8) :
+    siteAt cellTabs.oqFnArgs (sh * 8 + t) = cellOf (oqRep sh).fn (oqArgVal (oqS sh) t) := by
   refine (siteAt_rows (oqFnArgs_ok conts) hsh ht).trans ?_
   rw [row_val, Nat.zero_add]
   rfl

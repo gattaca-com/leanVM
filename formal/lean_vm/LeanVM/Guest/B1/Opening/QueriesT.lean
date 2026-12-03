@@ -3,7 +3,7 @@
 
   The expansion of `opening_queries` and of its loop helper as templates over the shape of a
   level: the leaf row, the leaf hash, the Merkle path below the cap, the cap leaf, the row's fold
-  and, at the final level, the final polynomial's check; and the query chain.
+  and, at the final level, the final polynomial's check; and the queries' values written as terms.
 -/
 
 module
@@ -16,7 +16,7 @@ import LeanVM.Guest.StmtsAppend
 /-!
 # The templates of `opening_queries`
 
-`opening_queries(cap, flags, lam_inv, coefs, hs, positions, query_win_ptrs, n_iters_g, odd_g)`
+`opening_queries(cap, flags, coefs, hs, positions, query_win_ptrs, terms, n_iters_g, odd_g)`
 (`guests/lean_ethereum.py`) has a specialization per level shape (`Oq`), the cap and flags offset
 by the caller to the cap's leaves, the odd first query of level 0 dispatched on `odd_g` at runtime.
 One query (`opening_query`, inline, with `walk_path` and `novel_eval`) from its first value `b`, at
@@ -396,7 +396,7 @@ def oqQueryT (s : Oq) (x bp cap flags coefs hs : V) (b : ℕ) (emit : Bool) (pr 
 
 /-! ## The loop and the function -/
 
-/-- The loop helper's parameters: `x, N, positions, qptrs, cap, flags, coefs, hs, chain, λ⁻¹`. -/
+/-- The loop helper's parameters: `x, N, positions, qptrs, cap, flags, coefs, hs, terms`. -/
 abbrev oqX : ℕ := 0
 abbrev oqN : ℕ := 1
 abbrev oqPos : ℕ := 2
@@ -405,8 +405,7 @@ abbrev oqCap : ℕ := 4
 abbrev oqFlags : ℕ := 5
 abbrev oqCoefs : ℕ := 6
 abbrev oqHs : ℕ := 7
-abbrev oqChainP : ℕ := 8
-abbrev oqLamInv : ℕ := 9
+abbrev oqTerms : ℕ := 8
 
 /-- The loop's guard `x·g + N` and next counter `x·g` from `g`, on its parameters `x, N, …`. -/
 def oqGuardA (g : ℕ) : List Stmt :=
@@ -414,120 +413,108 @@ def oqGuardA (g : ℕ) : List Stmt :=
     .atom (.add (.n (g + 2)) (.n (g + 1)) (.n oqN)), .atom (.const (.n (g + 3)) (word 2 0)),
     .atom (.mul (.n (g + 4)) (.n oqX) (.n (g + 3)))]
 
-/-- The loop's next call from the guard at `g`, on its ten parameters. -/
+/-- The loop's next call from the guard at `g`, on its nine parameters. -/
 def oqNextT (g : ℕ) (name : FnId) : List Stmt :=
-  [.callIf (.n (g + 2)) name ((g + 4) :: (List.range 9).map (· + 1) |>.map V.n), .ret []]
+  [.callIf (.n (g + 2)) name ((g + 4) :: (List.range 8).map (· + 1) |>.map V.n), .ret []]
 
 /-- The first value of the second query of a level-0 iteration (its point; its windows next). -/
-def oqE1 (s : Oq) : ℕ := oqEnd s 15 true
+def oqE1 (s : Oq) : ℕ := oqEnd s 14 true
 
-/-- The first value of a level-0 iteration's chain step. -/
+/-- The first value of a level-0 iteration's terms' writes. -/
 def oqC1 (s : Oq) : ℕ := oqEnd s (oqE1 s + 2) false
 
 /-- The first value of a level-0 iteration's guard. -/
-def oqG1 (s : Oq) : ℕ := if s.final = 1 then oqC1 s else oqC1 s + 7
+def oqG1 (s : Oq) : ℕ := if s.final = 1 then oqC1 s else oqC1 s + 1
 
 /-- **The loop helper's body at level 0** but its next call (`base = 1`: two queries an
 iteration, the points and window pointers at `positions·x²`, `qptrs·x²` offsets `0`, `1`, the
-caller having moved both past the odd first query): the queries, the chain step
-`chain[x·g] = ((chain[x] + d0)·λ⁻¹ + d1)·λ⁻¹` (non-final levels), the guard. -/
+caller having moved them and the terms past the odd first query): the queries, their values
+written at `terms·x²` offsets `0`, `1` (non-final levels), the guard. -/
 def oqLoop1A (s : Oq) : List Stmt :=
   let e1 := oqE1 s
   let c := oqC1 s
-  [.atom (.mul (.n 10) (.n oqX) (.n oqX)), .atom (.mul (.n 11) (.n oqPos) (.n 10)),
-    .atom (.mul (.n 12) (.n oqQp) (.n 10)), .atom (.load (.n 13) (.n 11) 0),
-    .atom (.load (.n 14) (.n 12) 0)] ⧺
-    oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0 ⧺
-    [.atom (.load (.n e1) (.n 11) 1), .atom (.load (.n (e1 + 1)) (.n 12) 1)] ⧺
+  [.atom (.mul (.n 9) (.n oqX) (.n oqX)), .atom (.mul (.n 10) (.n oqPos) (.n 9)),
+    .atom (.mul (.n 11) (.n oqQp) (.n 9)), .atom (.load (.n 12) (.n 10) 0),
+    .atom (.load (.n 13) (.n 11) 0)] ⧺
+    oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0 ⧺
+    [.atom (.load (.n e1) (.n 10) 1), .atom (.load (.n (e1 + 1)) (.n 11) 1)] ⧺
     oqQueryT s (.n e1) (.n (e1 + 1)) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) (e1 + 2) false
-      (oqK1 s 15) ⧺
+      (oqK1 s 14) ⧺
     (if s.final = 1 then [] else
-      [.atom (.mul (.n c) (.n oqChainP) (.n oqX)), .atom (.load (.n (c + 1)) (.n c) 0),
-        .atom (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 15 true))),
-        .atom (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)),
-        .atom (.add (.n (c + 4)) (.n (c + 3)) (.n (oqRes s (e1 + 2) false))),
-        .atom (.mul (.n (c + 5)) (.n (c + 4)) (.n oqLamInv)), .atom (.mul (.n (c + 6)) (.n oqChainP) (.n oqX)),
-        .atom (.load (.n (c + 5)) (.n (c + 6)) 1)]) ⧺
+      [.atom (.mul (.n c) (.n oqTerms) (.n 9)), .atom (.load (.n (oqRes s 14 true)) (.n c) 0),
+        .atom (.load (.n (oqRes s (e1 + 2) false)) (.n c) 1)]) ⧺
     oqGuardA (oqG1 s)
 
 /-- The loop helper's body at level 0. -/
 def oqLoop1T (s : Oq) (name : FnId) : List Stmt :=
   oqLoop1A s ⧺ oqNextT (oqG1 s) name
 
-/-- The first value of a deeper iteration's chain step. -/
-def oqC0 (s : Oq) : ℕ := oqEnd s 14 true
+/-- The first value of a deeper iteration's term's write. -/
+def oqC0 (s : Oq) : ℕ := oqEnd s 13 true
 
 /-- The first value of a deeper iteration's guard. -/
-def oqG0 (s : Oq) : ℕ := if s.final = 1 then oqC0 s else oqC0 s + 5
+def oqG0 (s : Oq) : ℕ := if s.final = 1 then oqC0 s else oqC0 s + 1
 
 /-- **The loop helper's body deeper** but its next call (`base = 0`: one query an iteration, its
-point `positions[x]` and window pointer `qptrs[x]`): the query, the chain step
-`chain[x·g] = (chain[x] + d)·λ⁻¹` (non-final levels), the guard. -/
+point `positions[x]` and window pointer `qptrs[x]`): the query, its value written at `terms[x]`
+(non-final levels), the guard. -/
 def oqLoop0A (s : Oq) : List Stmt :=
   let c := oqC0 s
-  [.atom (.mul (.n 10) (.n oqPos) (.n oqX)), .atom (.load (.n 11) (.n 10) 0),
-    .atom (.mul (.n 12) (.n oqQp) (.n oqX)), .atom (.load (.n 13) (.n 12) 0)] ⧺
-    oqQueryT s (.n 11) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0 ⧺
+  [.atom (.mul (.n 9) (.n oqPos) (.n oqX)), .atom (.load (.n 10) (.n 9) 0),
+    .atom (.mul (.n 11) (.n oqQp) (.n oqX)), .atom (.load (.n 12) (.n 11) 0)] ⧺
+    oqQueryT s (.n 10) (.n 12) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 13 true 0 ⧺
     (if s.final = 1 then [] else
-      [.atom (.mul (.n c) (.n oqChainP) (.n oqX)), .atom (.load (.n (c + 1)) (.n c) 0),
-        .atom (.add (.n (c + 2)) (.n (c + 1)) (.n (oqRes s 14 true))),
-        .atom (.mul (.n (c + 3)) (.n (c + 2)) (.n oqLamInv)), .atom (.mul (.n (c + 4)) (.n oqChainP) (.n oqX)),
-        .atom (.load (.n (c + 3)) (.n (c + 4)) 1)]) ⧺
+      [.atom (.mul (.n c) (.n oqTerms) (.n oqX)), .atom (.load (.n (oqRes s 13 true)) (.n c) 0)]) ⧺
     oqGuardA (oqG0 s)
 
 /-- The loop helper's body deeper. -/
 def oqLoop0T (s : Oq) (name : FnId) : List Stmt :=
   oqLoop0A s ⧺ oqNextT (oqG0 s) name
 
-/-- The function's parameters: `cap, flags, λ⁻¹, coefs, hs, positions, qptrs, N, odd_g`. -/
+/-- The function's parameters: `cap, flags, coefs, hs, positions, qptrs, terms, N, odd_g`. -/
 abbrev oqMCap : ℕ := 0
 abbrev oqMFlags : ℕ := 1
-abbrev oqMLamInv : ℕ := 2
-abbrev oqMCoefs : ℕ := 3
-abbrev oqMHs : ℕ := 4
-abbrev oqMPos : ℕ := 5
-abbrev oqMQp : ℕ := 6
+abbrev oqMCoefs : ℕ := 2
+abbrev oqMHs : ℕ := 3
+abbrev oqMPos : ℕ := 4
+abbrev oqMQp : ℕ := 5
+abbrev oqMTerms : ℕ := 6
 abbrev oqMN : ℕ := 7
 abbrev oqMOdd : ℕ := 8
 
-/-- The odd first query's branch at level 0, from `15`: its point and windows, the query, its
-result times `λ⁻¹` stored at `chain[0]`. -/
+/-- The odd first query's branch at level 0, from `11`: its point and windows, the query, its
+value written at `terms[0]` (non-final levels). -/
 def oqOddT (s : Oq) : List Stmt :=
-  [.atom (.load (.n 15) (.n oqMPos) 0), .atom (.load (.n 16) (.n oqMQp) 0)] ⧺
-    oqQueryT s (.n 15) (.n 16) (.n oqMCap) (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 17 true 0 ⧺
-    [.atom (.mul (.n (oqEnd s 17 true)) (.n (oqRes s 17 true)) (.n oqMLamInv)),
-      .atom (.load (.n (oqEnd s 17 true)) (.n 11) 0)]
+  [.atom (.load (.n 11) (.n oqMPos) 0), .atom (.load (.n 12) (.n oqMQp) 0)] ⧺
+    oqQueryT s (.n 11) (.n 12) (.n oqMCap) (.n oqMFlags) (.n oqMCoefs) (.n oqMHs) 13 true 0 ⧺
+    (if s.final = 1 then [] else [.atom (.load (.n (oqRes s 13 true)) (.n oqMTerms) 0)])
 
 /-- The first value after the function's start. -/
-def oqMK (s : Oq) : ℕ := if s.base = 1 then oqEnd s 17 true + 3 else 13
+def oqMK (s : Oq) : ℕ := if s.base = 1 then oqEnd s 13 true + 3 else 9
 
-/-- **The function's start**: the chain allocated (`HeapBuf(n_iters_g·g)` at `11`), its start (at
-level 0, the odd first query's result times `λ⁻¹` when `odd_g ≠ 1`, else `0`, and the loop's
-positions and windows `positions·odd_g`, `qptrs·odd_g`; deeper, `0`), the loop's guard `1 + N` and
-start `1`. -/
+/-- **The function's start**: at level 0, the odd first query when `odd_g ≠ 1`, and the loop's
+positions, windows and terms `positions·odd_g`, `qptrs·odd_g`, `terms·odd_g`; then the loop's
+guard `1 + N` and start `1`. -/
 def oqMainA (s : Oq) : List Stmt :=
   let k := oqMK s
-  [.atom (.const (.n 9) (word 2 0)), .atom (.mul (.n 10) (.n oqMN) (.n 9)),
-    .atom (.hint (.allocDyn (.n 11) (.n 10)))] ⧺
   (if s.base = 1 then
-      [.atom (.const (.n 12) (word 1 0)), .atom (.add (.n 13) (.n oqMOdd) (.n 12)),
-        .ite (.n 13) [.atom (.const (.n 14) (word 0 0)), .atom (.load (.n 14) (.n 11) 0)] (oqOddT s),
-        .atom (.mul (.n (k - 2)) (.n oqMPos) (.n oqMOdd)), .atom (.mul (.n (k - 1)) (.n oqMQp) (.n oqMOdd))]
-    else [.atom (.const (.n 12) (word 0 0)), .atom (.load (.n 12) (.n 11) 0)]) ⧺
+      [.atom (.const (.n 9) (word 1 0)), .atom (.add (.n 10) (.n oqMOdd) (.n 9)),
+        .ite (.n 10) [] (oqOddT s),
+        .atom (.mul (.n (k - 3)) (.n oqMPos) (.n oqMOdd)), .atom (.mul (.n (k - 2)) (.n oqMQp) (.n oqMOdd)),
+        .atom (.mul (.n (k - 1)) (.n oqMTerms) (.n oqMOdd))]
+    else []) ⧺
   [.atom (.const (.n k) (word 1 0)), .atom (.add (.n (k + 1)) (.n k) (.n oqMN)),
     .atom (.const (.n (k + 2)) (word 1 0))]
 
-/-- **The function's body**: the start, the loop, the chain's end (non-final levels) or `0`. -/
+/-- **The function's body**: the start, the loop. -/
 def oqMainT (s : Oq) (loop : FnId) : List Stmt :=
   let k := oqMK s
-  let pos := if s.base = 1 then k - 2 else oqMPos
-  let qp := if s.base = 1 then k - 1 else oqMQp
+  let pos := if s.base = 1 then k - 3 else oqMPos
+  let qp := if s.base = 1 then k - 2 else oqMQp
+  let terms := if s.base = 1 then k - 1 else oqMTerms
   oqMainA s ⧺
   [.callIf (.n (k + 1)) loop [.n (k + 2), .n oqMN, .n pos, .n qp, .n oqMCap, .n oqMFlags, .n oqMCoefs,
-    .n oqMHs, .n 11, .n oqMLamInv]] ⧺
-  (if s.final = 1 then [.atom (.const (.n (k + 3)) (word 0 0)), .ret [.n (k + 3)]]
-   else [.atom (.mul (.n (k + 3)) (.n 11) (.n oqMN)), .atom (.load (.n (k + 4)) (.n (k + 3)) 0),
-     .atom (.copy (.n (k + 5)) (.n (k + 4))), .ret [.n (k + 5)]])
+    .n oqMHs, .n terms], .ret []]
 
 /-- The template shape of a deployed specialization. -/
 def OqShape.oq (sh : OqShape) : Oq :=

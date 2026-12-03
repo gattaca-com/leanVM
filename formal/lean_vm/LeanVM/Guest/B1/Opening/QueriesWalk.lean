@@ -221,28 +221,28 @@ section Bodies
 
 variable {C : CallRel} {σ : Val} {next : Prop} {kret : List E → Prop}
 
-/-- **A deeper iteration's window pointer** (cell `13`, `qptrs[x]`) names path windows, over any
+/-- **A deeper iteration's window pointer** (cell `12`, `qptrs[x]`) names path windows, over any
 prefix of the body holding its load (`n ≥ 4`). -/
 theorem oqLoop0T_wins {s : Oq} {name : FnId} {n : ℕ} (hn : 4 ≤ n)
     (h : Stmt.HoldsList C rd σ ((oqLoop0T s name).take n) next kret)
     (hw : WinWalkP rd s.pd (σ (.n oqQp)) (σ (.n oqX)) (σ (.n oqN))) (hne : σ (.n oqX) ≠ σ (.n oqN)) :
-    WinsP rd s.pd (σ (.n 13)) := by
-  have hb := blockOk_of_take (pre := [.atom (.mul (.n 10) (.n oqPos) (.n oqX)), .atom (.load (.n 11) (.n 10) 0),
-      .atom (.mul (.n 12) (.n oqQp) (.n oqX)), .atom (.load (.n 13) (.n 12) 0)])
+    WinsP rd s.pd (σ (.n 12)) := by
+  have hb := blockOk_of_take (pre := [.atom (.mul (.n 9) (.n oqPos) (.n oqX)), .atom (.load (.n 10) (.n 9) 0),
+      .atom (.mul (.n 11) (.n oqQp) (.n oqX)), .atom (.load (.n 12) (.n 11) 0)])
     (by simp [oqLoop0T, oqLoop0A]) (flat_of_atoms (allAtoms_of_forall (by simp))) (by simpa using hn) h
-  have p12 := hb.atom (by simp : Stmt.atom (.mul (.n 12) (.n oqQp) (.n oqX)) ∈ _)
-  have p13 := hb.atom (by simp : Stmt.atom (.load (.n 13) (.n 12) 0) ∈ _)
+  have p12 := hb.atom (by simp : Stmt.atom (.mul (.n 11) (.n oqQp) (.n oqX)) ∈ _)
+  have p13 := hb.atom (by simp : Stmt.atom (.load (.n 12) (.n 11) 0) ∈ _)
   simp only [Atom.Holds] at p12 p13
   rw [p12] at p13
   exact winsP_of_walkP hw hne p13
 
 /-- The statements of a level-0 iteration up to its second query's window pointer. -/
 def oqLoop1Pre (s : Oq) : List Stmt :=
-  [.atom (.mul (.n 10) (.n oqX) (.n oqX)), .atom (.mul (.n 11) (.n oqPos) (.n 10)),
-    .atom (.mul (.n 12) (.n oqQp) (.n 10)), .atom (.load (.n 13) (.n 11) 0),
-    .atom (.load (.n 14) (.n 12) 0)] ⧺
-    (oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0 ⧺
-    [.atom (.load (.n (oqE1 s)) (.n 11) 1), .atom (.load (.n (oqE1 s + 1)) (.n 12) 1)])
+  [.atom (.mul (.n 9) (.n oqX) (.n oqX)), .atom (.mul (.n 10) (.n oqPos) (.n 9)),
+    .atom (.mul (.n 11) (.n oqQp) (.n 9)), .atom (.load (.n 12) (.n 10) 0),
+    .atom (.load (.n 13) (.n 11) 0)] ⧺
+    (oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0 ⧺
+    [.atom (.load (.n (oqE1 s)) (.n 10) 1), .atom (.load (.n (oqE1 s + 1)) (.n 11) 1)])
 
 theorem oqLoop1T_prefix (s : Oq) (name : FnId) : oqLoop1Pre s <+: oqLoop1T s name := by
   unfold oqLoop1Pre oqLoop1T oqLoop1A
@@ -256,42 +256,42 @@ theorem oqLoop1Pre_flatC (s : Oq) : FlatC (oqLoop1Pre s) :=
 
 theorem oqLoop1Pre_length (s : Oq) :
     (oqLoop1Pre s).length =
-      (oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0).length + 7 := by
+      (oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0).length + 7 := by
   simp only [oqLoop1Pre, List.length_append, List.length_cons, List.length_nil]
   omega
 
-/-- **A level-0 iteration's first window pointer** (cell `14`, `(qptrs·x²)[g^0]`) names path
+/-- **A level-0 iteration's first window pointer** (cell `13`, `(qptrs·x²)[g^0]`) names path
 windows, over any prefix of the body holding its load (`n ≥ 5`). -/
 theorem oqLoop1T_wins1 {s : Oq} {name : FnId} {n : ℕ} (hn : 5 ≤ n)
     (h : Stmt.HoldsList C rd σ ((oqLoop1T s name).take n) next kret)
     (hw : WinWalk2P rd s.pd (σ (.n oqQp)) (σ (.n oqX)) (σ (.n oqN))) (hne : σ (.n oqX) ≠ σ (.n oqN)) :
-    WinsP rd s.pd (σ (.n 14)) := by
-  have hb := blockOk_of_take (pre := [.atom (.mul (.n 10) (.n oqX) (.n oqX)),
-      .atom (.mul (.n 11) (.n oqPos) (.n 10)), .atom (.mul (.n 12) (.n oqQp) (.n 10)),
-      .atom (.load (.n 13) (.n 11) 0), .atom (.load (.n 14) (.n 12) 0)])
+    WinsP rd s.pd (σ (.n 13)) := by
+  have hb := blockOk_of_take (pre := [.atom (.mul (.n 9) (.n oqX) (.n oqX)),
+      .atom (.mul (.n 10) (.n oqPos) (.n 9)), .atom (.mul (.n 11) (.n oqQp) (.n 9)),
+      .atom (.load (.n 12) (.n 10) 0), .atom (.load (.n 13) (.n 11) 0)])
     ((List.prefix_append _ _).trans (oqLoop1T_prefix s name))
     (flat_of_atoms (allAtoms_of_forall (by simp))) (by simpa using hn) h
-  have p10 := hb.atom (by simp : Stmt.atom (.mul (.n 10) (.n oqX) (.n oqX)) ∈ _)
-  have p12 := hb.atom (by simp : Stmt.atom (.mul (.n 12) (.n oqQp) (.n 10)) ∈ _)
-  have p14 := hb.atom (by simp : Stmt.atom (.load (.n 14) (.n 12) 0) ∈ _)
-  simp only [Atom.Holds] at p10 p12 p14
-  rw [p12, p10, ← mul_assoc] at p14
-  exact winsP_of_walk2P hw hne (by omega) p14
+  have p9 := hb.atom (by simp : Stmt.atom (.mul (.n 9) (.n oqX) (.n oqX)) ∈ _)
+  have p11 := hb.atom (by simp : Stmt.atom (.mul (.n 11) (.n oqQp) (.n 9)) ∈ _)
+  have p13 := hb.atom (by simp : Stmt.atom (.load (.n 13) (.n 11) 0) ∈ _)
+  simp only [Atom.Holds] at p9 p11 p13
+  rw [p11, p9, ← mul_assoc] at p13
+  exact winsP_of_walk2P hw hne (by omega) p13
 
 /-- **A level-0 iteration's second window pointer** (cell `oqE1 + 1`, `(qptrs·x²)[g^1]`) names
 path windows, over any prefix of the body holding its load. -/
 theorem oqLoop1T_wins2 {s : Oq} {name : FnId} {n : ℕ}
-    (hn : (oqQueryT s (.n 13) (.n 14) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 15 true 0).length + 7 ≤ n)
+    (hn : (oqQueryT s (.n 12) (.n 13) (.n oqCap) (.n oqFlags) (.n oqCoefs) (.n oqHs) 14 true 0).length + 7 ≤ n)
     (h : Stmt.HoldsList C rd σ ((oqLoop1T s name).take n) next kret)
     (hw : WinWalk2P rd s.pd (σ (.n oqQp)) (σ (.n oqX)) (σ (.n oqN))) (hne : σ (.n oqX) ≠ σ (.n oqN)) :
     WinsP rd s.pd (σ (.n (oqE1 s + 1))) := by
   have hb := blockOkC_of_take (oqLoop1T_prefix s name) (oqLoop1Pre_flatC s)
     (by rw [oqLoop1Pre_length]; exact hn) h
-  have p10 := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.mul (.n 10) (.n oqX) (.n oqX)) ∈ _)
-  have p12 := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.mul (.n 12) (.n oqQp) (.n 10)) ∈ _)
-  have pe := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.load (.n (oqE1 s + 1)) (.n 12) 1) ∈ _)
-  simp only [Atom.Holds] at p10 p12 pe
-  rw [p12, p10, ← mul_assoc] at pe
+  have p9 := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.mul (.n 9) (.n oqX) (.n oqX)) ∈ _)
+  have p11 := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.mul (.n 11) (.n oqQp) (.n 9)) ∈ _)
+  have pe := hb.atom (by simp [oqLoop1Pre] : Stmt.atom (.load (.n (oqE1 s + 1)) (.n 11) 1) ∈ _)
+  simp only [Atom.Holds] at p9 p11 pe
+  rw [p11, p9, ← mul_assoc] at pe
   exact winsP_of_walk2P hw hne le_rfl pe
 
 /-- The guard's next counter `x·g` (cell `g + 4`), from the guard's atoms. -/
@@ -325,18 +325,17 @@ theorem oqMainT_start {s : Oq} {loop : FnId} {n : ℕ} (hn : (oqMainA s).length 
     (h : Stmt.HoldsList C rd σ ((oqMainT s loop).take n) next kret) : OqStartOk C rd σ s := by
   unfold oqMainT at h
   dsimp only at h
-  rw [List.append_assoc, List.take_append, List.take_of_length_le hn, holdsList_append,
-    holdsList_oqMainA] at h
+  rw [List.take_append, List.take_of_length_le hn, holdsList_append, holdsList_oqMainA] at h
   exact h.1
 
 /-- **A level-0 specialization's loop call** passes the window
-pointers past the odd query `qptrs·odd_g` (cell `oqMK - 1`): the walk from `1` of `OqStartP` for
+pointers past the odd query `qptrs·odd_g` (cell `oqMK - 2`): the walk from `1` of `OqStartP` for
 the `odd` that `odd_g` is (`x = 1` is the call's constant). -/
 theorem oqMainT_loop1 {s : Oq} {loop : FnId} {n : ℕ} (hb : s.base = 1) (hn : (oqMainA s).length ≤ n)
     (h : Stmt.HoldsList C rd σ ((oqMainT s loop).take n) next kret) {odd : ℕ}
     (hu : σ (.n oqMOdd) = gen ^ odd)
     (hw : OqStartP rd s.pd odd (σ (.n oqMQp)) (σ (.n oqMN)) (σ (.n oqMOdd))) :
-    WinWalk2P rd s.pd (σ (.n (oqMK s - 1))) 1 (σ (.n oqMN)) := by
+    WinWalk2P rd s.pd (σ (.n (oqMK s - 2))) 1 (σ (.n oqMN)) := by
   rw [(oqStart1_facts hb (oqMainT_start hn h)).2.2.1]
   exact hw.2 hu
 

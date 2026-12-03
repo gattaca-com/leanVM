@@ -83,20 +83,20 @@ def oqQueryW (s : Oq) (cd : ℕ) (rd : Reader) (bp : E) (b : ℕ) (emit : Bool) 
 /-- A loop iteration's queries, from its frame: two at level 0 (`base = 1`), one deeper. -/
 def oqIterOf (s : Oq) (cd : ℕ) (rd : Reader) (σ : Val) : List QW :=
   if s.base = 1 then
-    [oqQueryW s cd rd (σ (.n 14)) 15 true σ, oqQueryW s cd rd (σ (.n (oqE1 s + 1))) (oqE1 s + 2) false σ]
-  else [oqQueryW s cd rd (σ (.n 13)) 14 true σ]
+    [oqQueryW s cd rd (σ (.n 13)) 14 true σ, oqQueryW s cd rd (σ (.n (oqE1 s + 1))) (oqE1 s + 2) false σ]
+  else [oqQueryW s cd rd (σ (.n 12)) 13 true σ]
 
 /-- The loop's arguments after its counter (`oqMainT`'s call). -/
 def oqLoopArgs (s : Oq) (σ : Val) : List E :=
-  [σ (.n oqMN), σ (.n (if s.base = 1 then oqMK s - 2 else oqMPos)),
-    σ (.n (if s.base = 1 then oqMK s - 1 else oqMQp)), σ (.n oqMCap), σ (.n oqMFlags), σ (.n oqMCoefs),
-    σ (.n oqMHs), σ (.n 11), σ (.n oqMLamInv)]
+  [σ (.n oqMN), σ (.n (if s.base = 1 then oqMK s - 3 else oqMPos)),
+    σ (.n (if s.base = 1 then oqMK s - 2 else oqMQp)), σ (.n oqMCap), σ (.n oqMFlags), σ (.n oqMCoefs),
+    σ (.n oqMHs), σ (.n (if s.base = 1 then oqMK s - 1 else oqMTerms))]
 
 /-- **The queries of `opening_queries`** of a level of cap depth `cd`, from its frame `σ` (the odd
 first query at level 0 when `odd = 1`) and its `N` iterations' frames. -/
 def oqsOf (s : Oq) (cd odd : ℕ) (loop : FnId) (N : ℕ) (rd : Reader) (σ : Val) (V : FrameMap) :
     List QW :=
-  (if odd = 1 then [oqQueryW s cd rd (σ (.n 16)) 17 true σ] else []) ++
+  (if odd = 1 then [oqQueryW s cd rd (σ (.n 12)) 13 true σ] else []) ++
     (List.range N).flatMap fun j ↦ oqIterOf s cd rd (V loop (gen ^ j :: oqLoopArgs s σ) [])
 
 /-- **`opening_queries` is sound with its queries named**, in the program `P`, at the specialization
@@ -111,7 +111,7 @@ def opening_queries_sound_w_SpecP (P : Program) (name loop : FnId) (sh : OqShape
     ∀ (fm : Fn) (σ : Val) (args rets : List E) (N odd : ℕ), P.find? name = some fm →
       fm.params.map σ = args → Stmt.HoldsList C rd σ fm.body False (fun rs ↦ rs = rets) →
       args.getD 7 0 = gen ^ N → N < ordG → args.getD 8 0 = gen ^ odd → odd ≤ sh.base →
-      QueryPosOk rd (args.getD 5 0) (args.getD 6 0) (oqCount odd sh.base N) (sh.pd + cd) cd →
+      QueryPosOk rd (args.getD 4 0) (args.getD 5 0) (oqCount odd sh.base N) (sh.pd + cd) cd →
       MeaningOpeningQueriesW sh cd rd (oqsOf sh.oq cd odd loop N rd σ V) args rets
 
 /-- Every deployed specialization of `opening_queries` is sound with its queries named. -/

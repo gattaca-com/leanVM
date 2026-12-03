@@ -46,8 +46,8 @@ theorem rawXmss_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSma
     have := cellPow_le (c := 4 * LeanVM.Guest.Fast.slotIn tx.1 tx.2 j) (k := 42) (by omega)
       (by omega)
     have := xmssAt_le h L (lx * addressOfIndex (4 * LeanVM.Guest.Fast.slotIn tx.1 tx.2 j))
-    have := fr_le (h L) 41 (x :: la) [] (w := 56) (by simp [hla]) (by omega)
-    have := xmssSig_le h hT L (frR d 41 (x :: la) [])
+    have := fr_le (h L) (fn_idx% main_loop2) (x :: la) [] (w := 56) (by simp [hla]) (by omega)
+    have := xmssSig_le h hT L (frR d (fn_idx% main_loop2) (x :: la) [])
     rw [rawXmssR.c0.price_eq]
     simp only [Nat.lt_add_one, ↓reduceIte]
     bound_ops
@@ -76,11 +76,11 @@ theorem rawSphincs_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : Tabs
       (by omega) (by omega)
     have := sphincsAt_le h L
       (ls.limb 0 * addressOfIndex (4 * LeanVM.Guest.Fast.slotIn ts.1 ts.2 (m + j)))
-    have := fr_le (h L) 21
+    have := fr_le (h L) (fn_idx% verify_sig_lean_sphincs)
       [ls * ofK (addressOfIndex (4 * LeanVM.Guest.Fast.slotIn ts.1 ts.2 (m + j))), bb] []
       (w := 2) rfl (by omega)
     have := sphincsSig_le h hT L
-      (frR d 21 [ls * ofK (addressOfIndex (4 * LeanVM.Guest.Fast.slotIn ts.1 ts.2 (m + j))), bb]
+      (frR d (fn_idx% verify_sig_lean_sphincs) [ls * ofK (addressOfIndex (4 * LeanVM.Guest.Fast.slotIn ts.1 ts.2 (m + j))), bb]
         [])
     rw [rawSphincsR.c0.price_eq]
     simp only [Nat.lt_add_one, ↓reduceIte]
@@ -98,9 +98,9 @@ theorem daOpt_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmall
   have hmw : ∀ k, k < 2 ^ 64 → mwC.price T d L k ≤ 1074 + 1400 := fun k hk ↦ mw_le (h L) hT.main hk
   have := gLogR_le (h L) (mw T d L 7)
   have := gLogR_lt d dl₀ (mw T d L 7)
-  have := fr_le (h L) 30 [mw T d L 61] [mw T d L 380, mw T d L 381, mw T d L 382] (w := 4) rfl
+  have := fr_le (h L) (fn_idx% da_verify) [mw T d L 61] [mw T d L 380, mw T d L 381, mw T d L 382] (w := 4) rfl
     (by omega)
-  have := dvWit_le h hT L (frR d 30 [mw T d L 61] [mw T d L 380, mw T d L 381, mw T d L 382])
+  have := dvWit_le h hT L (frR d (fn_idx% da_verify) [mw T d L 61] [mw T d L 380, mw T d L 381, mw T d L 382])
   have := digestOfCells_le (mw T d L 380) (mw T d L 381)
   have := Ext.op_le_word (o := .equal) (a := gLogR d dl₀ (mw T d L 7)) (b := 1) (by omega)
     (by omega) (by decide)
@@ -241,7 +241,7 @@ proofs (`vsPiR`, at most `Vs`): linear in its children, their claims and its raw
 theorem decWit_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmall T)
     {W : LeanVM.Guest.Fast.WhirTabs} (L : MemoryImage κ)
     {Vs Rg : ℕ} (hvs : ∀ c, c < gLogR d dl₀ (mw T d L 6) →
-      vsPiRC.price T W d L dl₀ pdl₀ (frR d 19 (subArgsR T d L c) []) ≤ Vs)
+      vsPiRC.price T W d L dl₀ pdl₀ (frR d (fn_idx% verify_sub) (subArgsR T d L c) []) ≤ Vs)
     (hrg : regionsRC.price T d L dl₀ pdl₀ ≤ Rg) :
     decWitRC.price T W d L dl₀ pdl₀ ≤
       Rg + kidClaims (decWitR T W d L dl₀).children * 54300 +
@@ -263,9 +263,9 @@ theorem decWit_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmal
   have := daOpt_le h hT L
   have := l2Args_le h hT L
   have := mwList_le (h L) hT.main [6, 393, 394, 395, 416, 444] (by simp)
-  have := fr_le (h L) 38 (mwList T d L [6, 393, 394, 395, 416, 444]) [] (w := 6)
+  have := fr_le (h L) (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 416, 444]) [] (w := 6)
     (by simp [mwList, length_fwList]) (by omega)
-  have := aggHints_le h hT L (frR d 38 (mwList T d L [6, 393, 394, 395, 416, 444]) [])
+  have := aggHints_le h hT L (frR d (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 416, 444]) [])
   rw [decWitRC.price_eq]
   bound_by [hmw, hgl]
   simp only [decWitR, length_kidsR, length_rawXmssR, length_rawSphincsR, List.length_cons,

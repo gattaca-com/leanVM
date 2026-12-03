@@ -28,12 +28,12 @@ def fns : List FnId :=
 caller pins so (`level_queries`, from its constants). -/
 def expCarry : List (FnId × ℕ × ℕ × ℕ) :=
   ((fns).map fun k ↦ (k, param% opening_queries "n_iters_g", 0, 268435456)) ++
-    ((fns).map fun k ↦ (k, param% opening_queries "odd_g", 0, 268435456))
+    ((fns).map fun k ↦ (k, param% opening_queries "odd_g", 0, 2))
 
 /-- **Its exponent facts**, the carried bounds' upper ones. -/
 def expFacts : List (FnId × ℕ × Option ℕ × ℕ) :=
   ((fns).map fun k ↦ (k, param% opening_queries "n_iters_g", none, 268435456)) ++
-    ((fns).map fun k ↦ (k, param% opening_queries "odd_g", none, 268435456))
+    ((fns).map fun k ↦ (k, param% opening_queries "odd_g", none, 2))
 
 end
 

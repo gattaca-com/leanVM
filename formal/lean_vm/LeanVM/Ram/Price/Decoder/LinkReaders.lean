@@ -199,7 +199,7 @@ explains the input, so the deferring verifier accepts it. -/
 theorem stream_le_replayDict (hv : ValidExecution guestProgram input t) {c : ℕ}
     (hc : c < gLogR (replayDict t) dlFallback (mw cellTabs (replayDict t) t.memory 6)) :
     (vsPiR cellTabs Fast.whirTabs (replayDict t) t.memory dlFallback
-      (frR (replayDict t) 19 (subArgsR cellTabs (replayDict t) t.memory c) [])).stream.length ≤
+      (frR (replayDict t) (fn_idx% verify_sub) (subArgsR cellTabs (replayDict t) t.memory c) [])).stream.length ≤
         8192 := by
   have hD : decodeSites Dict.empty dlFallback guestProgram t.memory t.stepCount =
       End.decode t.memory :=
@@ -257,13 +257,13 @@ theorem readers_le (hv : ValidExecution guestProgram input t) (pdl₀ : K → �
   -- each child's proof
   have hvs : ∀ c, c < gLogR (replayDict t) dlFallback (mw cellTabs (replayDict t) t.memory 6) →
       vsPiRC.price cellTabs Fast.whirTabs (replayDict t) t.memory dlFallback pdl₀
-        (frR (replayDict t) 19 (subArgsR cellTabs (replayDict t) t.memory c) []) ≤
+        (frR (replayDict t) (fn_idx% verify_sub) (subArgsR cellTabs (replayDict t) t.memory c) []) ≤
           8192 * (1074 + 1100) + 1074 * (46000 + 280) + (306 + Dl) + 329190695 + 600000 :=
     fun c hc ↦ by
       have h1 := vsPiR_le (hR t.memory) hT hW
-        (frR (replayDict t) 19 (subArgsR cellTabs (replayDict t) t.memory c) [])
+        (frR (replayDict t) (fn_idx% verify_sub) (subArgsR cellTabs (replayDict t) t.memory c) [])
       have h3 := (cursorLenR_le_stream cellTabs Fast.whirTabs (replayDict t) t.memory dlFallback
-        (frR (replayDict t) 19 (subArgsR cellTabs (replayDict t) t.memory c) [])).trans
+        (frR (replayDict t) (fn_idx% verify_sub) (subArgsR cellTabs (replayDict t) t.memory c) [])).trans
           (stream_le_replayDict hv hc)
       exact h1.trans (Nat.add_le_add_right (Nat.add_le_add_right (Nat.add_le_add_right
         (Nat.add_le_add_right (Nat.mul_le_mul_right _ h3) _) _) _) _)

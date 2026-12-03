@@ -169,8 +169,8 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
   -- the queries
   have hmh : MatsOk σ h.2.mats := by rw [hhse, hL.mats]; exact hSq.mats
   have hf3 : 2 * lv.foldsOff < u128Bound := lt_of_le_of_lt (by omega) hF.r3
-  obtain ⟨hargs, hcapC, h13, h15, hqC, ebat, epow, lr0, lr1, hmq, hqe⟩ :=
-    osLq_sound hU hcal.rate hcal.lq hF.it hcd8 hF.pwQ hmh hf3 hF.hs8
+  obtain ⟨hargs, hcapC, h15, h17, hqC, -, hwsl, epow, lr0, lr1, hmq, hqe⟩ :=
+    osLq_sound hU hcal.rate hcal.lq hF.it hcd8 hF.qu hF.pwQ hmh hf3 hF.hs8
       (by rw [show h.2.lp = rt.2.lp from hflp, hlpv, gw_eq hpo])
       (by rw [show h.2.lw = rt.2.lw from hflw, hlwv, gw_eq hpo]) hoQ
   set A := osQArgs σ c lvl lv h.2 with hA
@@ -211,8 +211,6 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
   set args := osOqArgs Vq A N odd with hargsd
   obtain ⟨fm, hfind, hpar, hhold⟩ := hU _ _ _ hqC
   have hQN : oqCount odd sh.base N = lv.queries := by rw [hbase]; exact lvCount _ _
-  have hob : sh.base = 1 ∨ odd = 0 := by
-    rw [hbase]; by_cases h0 : lvl = 0 <;> simp [odd, lvBase, h0, Nat.mod_one]
   have hodd1 : odd ≤ 1 := le_trans (lvOdd_le _ _) (by unfold lvBase; split_ifs <;> omega)
   have hsw := opening_queries_all_sound_w _ hmem lv.capDepth (by omega) hcd8 rd C V hU hle fm _ args _
     N odd hfind hpar hhold (by simp [args, osOqArgs]) hF.N (by simp [args, osOqArgs])
@@ -224,17 +222,17 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
       rw [loadHolds_unique hbp hbp']
       exact hfr)
   simp only at hsw
-  set wsq := oqsOf sh.oq lv.capDepth odd loop N rd (V (osOqName c lvl lv) args [Vq (.n 18)]) V
+  set wsq := oqsOf sh.oq lv.capDepth odd loop N rd (V (osOqName c lvl lv) args []) V
     with hwsq
   have hm' : MeaningOpeningQueriesW sh lv.capDepth rd wsq [args.getD 0 0, args.getD 1 0, args.getD 2 0,
       args.getD 3 0, args.getD 4 0, args.getD 5 0, args.getD 6 0, args.getD 7 0, args.getD 8 0]
-      [Vq (.n 18)] := by
+      [] := by
     have e : args = [args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0, args.getD 4 0,
         args.getD 5 0, args.getD 6 0, args.getD 7 0, args.getD 8 0] := by
       simp only [hargsd, osOqArgs, List.getD_cons_zero, List.getD_cons_succ]
     rw [← e]; exact hsw
-  obtain ⟨rounds', hsv, hrl', -, hRA, -, hosl, hopen, hidx, hwq, -, -, hret⟩ :=
-    queries_open hm' (by simp [args, osOqArgs, h13]) (by simp [args, osOqArgs, h15]) hcapM hroot
+  obtain ⟨rounds', hsv, hrl', -, hRA, -, hosl, hopen, hidx, hwq, -, hterms⟩ :=
+    queries_open hm' (by simp [args, osOqArgs, h15]) (by simp [args, osOqArgs, h17]) hcapM hroot
       hcd2 hcd8 (by rw [hbase]; unfold lvBase; split_ifs <;> omega) (N0 := N)
       (by simp [args, osOqArgs]) hF.N (odd0 := odd) (by simp [args, osOqArgs]) hodd1
       hQN (by have := hF.q0; omega) qs (by rw [hqsl])
@@ -253,9 +251,14 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
       · rw [loadHolds_mul_gen_pow, show 2 * lv.foldsOff + (2 * j + 1) = 2 * (lv.foldsOff + j) + 1 by ring]
         exact b)
   subst hrr
-  have hbat : σ (.n q.2.batched) = oqChain odd sh.base (args.getD 2 0)
-      (fun k ↦ qwFold sh.base rounds' (wsq.getD k default)) N := by
-    have := hret (by rw [hfin0]; decide)
+  obtain ⟨hwsC, ebat⟩ := hwsl hnf
+  have hD : ∀ k < lv.queries, LoadHolds rd (Vq (.n 13)) k (qwFold sh.base rounds' (wsq.getD k default)) := by
+    intro k hk
+    have := hterms (by rw [hfin0]; decide) k hk
+    simpa [args, osOqArgs] using this
+  have hbat : σ (.n q.2.batched) =
+      wsFold (A.getD 1 0) (fun k ↦ qwFold sh.base rounds' (wsq.getD k default)) lv.queries := by
+    have := hcal.ws _ _ hwsC lv.queries hF.qo (by simp) (by simp) _ hD
     rw [ebat]
     simpa using this
   -- the Spec's level
@@ -287,9 +290,9 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
     (levelBatched lv.logCols lvl rounds' high qs (os.map (·.leaf)) lam) with hws'
   set root' := digestFromHalves (x0, x1) with hroot'
   -- the batch
-  have hlinv : lam ≠ 0 → lam * args.getD 2 0 = 1 := by
+  have hlinv : lam ≠ 0 → lam * A.getD 1 0 = 1 := by
     have := hL.inv
-    simp only [args, osOqArgs, A, osQArgs, hnf, ↓reduceIte, List.getD_cons_succ, List.getD_cons_zero]
+    simp only [A, osQArgs, hnf, ↓reduceIte, List.getD_cons_succ, List.getD_cons_zero]
     have ehli : h.2.lamInv = la.2.lamInv := by rw [hhse]
     rw [ehli, ← hlam]; exact this
   have hwords : ∀ k < qs.length, (os.map (·.leaf)).getD k [] = (wsq.getD k default).2.1 := by
@@ -303,10 +306,8 @@ theorem osLevelMid_sound {V : FrameMap} (hU : UnfoldsV rd C V)
         lam * lam * (lam ^ lv.queries * σ (.n q.2.batched)) := by
     by_cases hl0 : lam = 0
     · simp [hl0]
-    have hchain := oqChain_mul_pow (hlinv hl0) (odd := odd) (base := sh.base) hodd1 hob
-      (fun k ↦ qwFold sh.base rounds' (wsq.getD k default)) N
-    rw [hQN] at hchain
-    rw [hbat, hchain, powSum, hqsl]
+    have hchain := wsFold_mul_pow (hlinv hl0) (fun k ↦ qwFold sh.base rounds' (wsq.getD k default)) lv.queries
+    rw [hbat, hchain, hqsl]
     refine congrArg (lam * lam * ·) (Finset.sum_congr rfl fun k hk ↦ ?_)
     have hk' := Finset.mem_range.mp hk
     rw [hwords k (by omega), ← hwq k hk', qwFold, hbase, lanesOf_base]

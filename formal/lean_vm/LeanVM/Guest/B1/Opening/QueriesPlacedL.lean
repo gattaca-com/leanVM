@@ -1,8 +1,8 @@
 /-
   LeanVM.Guest.B1.Opening.QueriesPlacedL
 
-  `opening_queries`' own words as layouts: its chain buffer; an honest query from the memory
-  holding its windows, challenges, final coefficients, cap leaf and flag.
+  An honest `opening_queries` query from the memory holding its windows, challenges, final
+  coefficients, cap leaf and flag.
 -/
 
 module
@@ -13,10 +13,9 @@ public import LeanVM.Guest.AcceptableChild
 public import LeanVM.Facts.MerkleLeaf
 
 /-!
-# The function's own words, as layouts
+# An honest query from memory
 
-`oqChainVals`: the chain buffer's `N + 1` words `oqChain … i`, the function's only own words
-(its queries' siblings are hinted into its frame cells). `qdOk_of_mem`: a memory
+`qdOk_of_mem`: a memory
 holding a query's windows, challenges, final coefficients, cap leaf and flag, with the opening's
 static facts, gives the honest query `QD.Ok`.
 -/
@@ -28,10 +27,6 @@ open LeanVM.Protocol LeanVM.Protocol.KeccakHash LeanVM.Protocol.Compile LeanVM.P
 open LeanVM.Guest.B1.Main (MemL RegionL)
 
 @[expose] public section
-
-/-- The chain buffer's words. -/
-def oqChainVals (odd base : ℕ) (lamInv : E) (ds : ℕ → E) (N : ℕ) : List E :=
-  (List.range (N + 1)).map (oqChain odd base lamInv ds)
 
 /-- **An honest query from the memory holding its windows**, challenges, final coefficients, cap
 leaf and flag (the cap and the flags offset to the cap's leaves). -/

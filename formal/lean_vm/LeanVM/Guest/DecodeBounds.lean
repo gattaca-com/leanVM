@@ -245,7 +245,7 @@ theorem length_encode_levelOsA (lanes : List ℕ) (rd : Reader) (σ : Val) (Vn :
   generalize oqCallArgs _ _ c.N c.odd = a
   generalize Vn c.lq _ _ = fr
   obtain ⟨h1, h2⟩ := oqsOfA_spec c.shape.oq lanes c.cd c.odd c.loop c.N rd
-    (Vn c.fn a [fr (.n 18)]) Vn
+    (Vn c.fn a []) Vn
   rw [length_encode_list_eq _ (openingLength c), List.length_map, h1]
   · rfl
   · intro o ho
