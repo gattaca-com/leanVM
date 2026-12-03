@@ -4566,6 +4566,21 @@ def claim_list_last(state, blk, k: Const):
     return digest[0], digest[1]
 
 
+def child_offsets(counts, written, n_children_g):
+    # Each child's two list lengths, and where its claims start: the running count of
+    # the claims before it, after the node's own in `written[GEN ** 0]`. The lengths
+    # are pinned where the child is verified, by the list digests its statement
+    # carries. Computed before any child is verified, so that no memory cell written
+    # for one child is read for another.
+    for xc in mul_range(1, n_children_g):
+        meta = counts * xc * xc
+        hint_witness(meta[0:2], "child_meta")  # n_lean_xmss, n_lean_sphincs
+        assert_gpow(meta[1])
+        assert_gpow(meta[GEN])
+        written[xc * GEN] = written[xc] * meta[1] * meta[GEN]
+    return
+
+
 @inline
 def child_claims(entries_ptr, region, marks, last_g, blk, n: Const):
     # n of a child's claims, each read at a hinted index into THIS node's table and
@@ -5022,21 +5037,19 @@ def main():
     child_pi = HeapBuf(child_pi_size)
     child_fresh = HeapBuf(child_fresh_size)
     child_carried = HeapBuf(child_carried_size)
-    written = HeapBuf(written_size)  # loop-carried write count, one per child
+    counts = HeapBuf(child_pi_size)  # two cells a child, laid out as child_pi
+    written = HeapBuf(written_size)
     written[GEN ** 0] = n_raw_x_g * n_raw_s_g
+    child_offsets(counts, written, n_children_g)
     for xc in mul_range(1, n_children_g):
         base = written[xc]
-        # The child's two list lengths, then its two lists, rebuilt from THIS node's
-        # tables through hinted indices: everything hinted there is pinned by the
-        # list digests, which the child's statement carries, so a lie about any of it
-        # changes the public input its proof has to satisfy.
-        child_meta = StackBuf(2)
-        hint_witness(child_meta, "child_meta")  # n_lean_xmss, n_lean_sphincs
-        nsub_x_g = child_meta[0]
-        nsub_s_g = child_meta[1]
-        assert_gpow(nsub_x_g)
-        assert_gpow(nsub_s_g)
-        nsub_g = nsub_x_g * nsub_s_g
+        # The child's two lists, rebuilt from THIS node's tables through hinted
+        # indices: everything hinted there is pinned by the list digests, which the
+        # child's statement carries, so a lie about any of it changes the public input
+        # its proof has to satisfy.
+        meta = counts * xc * xc
+        nsub_x_g = meta[1]
+        nsub_s_g = meta[GEN]
         cx_0, cx_1 = child_claim_list_digest(lx_table, cover, base, lx_slots_g, nsub_x_g)
         cs_0, cs_1 = child_claim_list_digest(lean_sphincs_table, sp_cover, base * nsub_x_g, lean_sphincs_slots_g, nsub_s_g)
         carried = child_carried * xc ** DEFER_STMT_CELLS
@@ -5048,7 +5061,6 @@ def main():
         child_pi[pi] = pi_0
         child_pi[pi * GEN] = pi_1
         verify_sub(pi_0, pi_1, iv_0, iv_1, g_squares, child_fresh * xc ** DEFER_SIZE)
-        written[xc * GEN] = base * nsub_g
     assert written[n_children_g] == n_total_g
 
     # The published DA digest: a child's or the node's own, its own if it has blobs.

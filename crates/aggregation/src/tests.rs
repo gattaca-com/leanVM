@@ -142,7 +142,7 @@ fn protocol_version_pins_the_guest() {
         .collect();
     assert_eq!(
         (PROTOCOL_VERSION, iv.as_str()),
-        (2, "a3d2f5a76edbb8181fbdcda7637ed0d3da2343eefe175e5d549086fe719fb4d6"),
+        (2, "3c90ea4db9fcb44f50aed48983558ca8cfde18fc7a8f979826a62d0a8418af40"),
         "the guest changed: bump PROTOCOL_VERSION"
     );
 }
@@ -356,6 +356,48 @@ fn aggregate_two_to_one() {
     assert_eq!(node_of(cut), Some(AggregateError::InvalidChild));
     let node = prove(&[left, right], &[], &[]);
     assert_eq!(node.0.lean_xmss.len(), SMALL_LEAF_SIZE + big);
+}
+
+/// The guest reads every child's two list lengths before it verifies any child, and
+/// places each child's claims at the running count of the ones before it. A length
+/// other than the one the child's statement carries fails the guest's run, also when
+/// the total is kept: a claim moved to the next child or to the other list, or two
+/// children's lengths swapped.
+#[test]
+fn forged_child_lengths_are_rejected() {
+    let signers = get_signers::<StableProver>(2 * SMALL_LEAF_SIZE);
+    let children = [
+        prove(&[], &signers[..SMALL_LEAF_SIZE], &[]),
+        prove(&[], &signers[SMALL_LEAF_SIZE - 2..], &[]),
+    ];
+    let (left, right) = (children[0].0.lean_xmss.len(), children[1].0.lean_xmss.len());
+    assert!(left != right && children.iter().all(|child| child.0.lean_sphincs.is_empty()));
+    // The lengths as the host hints them, rewritten unchanged: the node aggregates.
+    FORGE.with(|forge| {
+        *forge.borrow_mut() = Some(Box::new(move |hints: &mut Hints| {
+            *hints.entry_mut("child_meta", 1) = vec![count(right), count(0)];
+        }))
+    });
+    aggregate(&children, vec![], vec![], None, OutputClaims::All).expect("aggregates");
+    let forgeries: [Forgery; 4] = [
+        Box::new(move |hints: &mut Hints| hints.entry_mut("child_meta", 0)[0] = count(left + 1)),
+        // The splits follow the lengths, so the node's own checks pass and the
+        // child's proof, against the statement these lengths give, is what fails.
+        Box::new(move |hints: &mut Hints| {
+            hints.entry_mut("child_meta", 0)[0] = count(left - 1);
+            hints.entry_mut("child_meta", 1)[0] = count(right + 1);
+            *hints.entry_mut("signers_split", 1) = list_split(left - 1);
+            *hints.entry_mut("signers_split", 2) = list_split(right + 1);
+        }),
+        Box::new(move |hints: &mut Hints| *hints.entry_mut("child_meta", 0) = vec![count(left - 1), count(1)]),
+        Box::new(move |hints: &mut Hints| {
+            hints.entry_mut("child_meta", 0)[0] = count(right);
+            hints.entry_mut("child_meta", 1)[0] = count(left);
+        }),
+    ];
+    for forgery in forgeries {
+        assert_forgery_rejected(forgery, &children, vec![], vec![], &[]);
+    }
 }
 
 /// A LeanDA payload of the most blobs a node takes, proven without signatures and published in the statement. The
