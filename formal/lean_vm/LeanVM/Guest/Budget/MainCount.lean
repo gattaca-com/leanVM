@@ -25,7 +25,7 @@ instructions per frame, `B2C.ωArm`):
 * `exponent_tables`, `statement_digest`: constants (`WeightLe`);
 * the loops `main_loop0` .. `main_loop3`: per iteration (`LoopW`), run from `1` to `g^n` at `main`'s
   counts;
-* `aggregate_claims`: affine in its children's count;
+* `aggregate_claims`, `child_offsets`: affine in its children's count;
 * `claim_list_digest`: affine in its claims' count on a tree of its honest shape (`clHonest n`);
 * `da_verify`: affine in its rows and its padded rows `2^L` on a tree of its honest shape
   (`Da.dvNH r L`);
@@ -64,6 +64,11 @@ structure MainCounts (ω fs : FnId → ℕ) : Type where
     t.Valid coreProgram rd args rets → t.BufsOk coreProgram → args.getD 0 0 = ofK
         (addressOfIndex n) →
     0 < n → n < 2 ^ 64 - 1 → t.weight ω ≤ aggC + aggD * n
+  coC : ℕ
+  coD : ℕ
+  co : ∀ (rd : Reader) (t : Tree) (args rets : List E) (n : ℕ), t.name = fn_idx% «child_offsets» →
+    t.Valid coreProgram rd args rets → t.BufsOk coreProgram → args.getD 2 0 = gen ^ n → n < 2 ^ 34 →
+    t.weight ω ≤ coC + coD * n
   clA : ℕ
   clS : ℕ
   cl : ∀ (rd : Reader) (t : Tree) (args rets : List E) (n : ℕ), t.name = fn_idx% «claim_list_digest» →
@@ -82,7 +87,7 @@ variable {ω fs : FnId → ℕ}
 `da_verify`'s `Kd` and the children's loop's `K5`. -/
 def mainCount (H : MainCounts ω fs) (m : MainIn) (Kx Ks Kd K5 : ℕ) : ℕ :=
   ω fn_idx% «main» + (H.kExp + Kx + Ks + m.nxd * H.kL1 +
-    m.nsd * H.kL2 + m.nrx * H.kL3 + m.nrs * H.kL4 + (if m.nd = 1 then Kd else 0) +
+    m.nsd * H.kL2 + m.nrx * H.kL3 + m.nrs * H.kL4 + (if m.nd = 1 then Kd else 0) + (H.coC + H.coD * m.nc) +
     (if m.nc = 0 then 0 else K5 + (H.aggC + H.aggD * m.nc)) + H.kSd)
 
 /-- A call's bound, by its callee. -/
@@ -94,6 +99,7 @@ def mainCallW (H : MainCounts ω fs) (m : MainIn) (Kx Ks Kd K5 : ℕ) (c : Call)
   else if c.f = (fn_idx% main_loop2) then m.nrx * H.kL3
   else if c.f = (fn_idx% main_loop3) then m.nrs * H.kL4
   else if c.f = fn_idx% «da_verify» then Kd
+  else if c.f = fn_idx% «child_offsets» then H.coC + H.coD * m.nc
   else if c.f = (fn_idx% main_loop4) then (if m.nc = 0 then 0 else K5)
   else if c.f = fn_idx% «aggregate_claims» then H.aggC + H.aggD * m.nc
   else if c.f = fn_idx% «statement_digest» then H.kSd
@@ -170,7 +176,7 @@ theorem main_weight_count (H : MainCounts ω fs) {bufs : List ℕ} {ks : List Tr
       List.zip_nil_right, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq,
       MainPreds.withTotal] at hmem <;>
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simp only [mainCallW, ↓reduceIte, Nat.reduceEqDiff, hc0] at hn ⊢ <;>
     first
     | exact H.exp rd t _ rets hn hv' hb'
@@ -195,6 +201,8 @@ theorem main_weight_count (H : MainCounts ω fs) {bufs : List ℕ} {ks : List Tr
     | exact H.agg rd t _ rets m.nc hn hv' hb'
         (by simpa [MainIn.cnt, Value.gen_pow_eq_ofK] using hx 6 (by norm_num))
         (Nat.pos_of_ne_zero hc0) (by have := hB.nc; omega)
+    | exact (H.co rd t _ rets m.nc hn hv' hb' (by simpa [MainIn.cnt] using hx 6 (by norm_num))
+        (by have := hB.nc; omega)).trans_eq (by simp [hc0])
 
 end
 end LeanVM.Guest.Budget

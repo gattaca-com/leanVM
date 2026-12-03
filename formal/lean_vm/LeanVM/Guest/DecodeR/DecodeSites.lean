@@ -68,7 +68,7 @@ def decWitR (T : CellTabs) (W : WhirTabs) (d : Dict) (L : MemoryImage κ) (dl₀
     daOptR T d L dl₀,
     aggHintsR T d L (frR d (fn_idx% aggregate_claims)
       (mwList T d L [val% «main» "meta[6]", val% «main» "child_pi", val% «main» "child_fresh",
-        val% «main» "child_carried", val% «main» "defer_stmt", val% «main» "s63.e.s0#1"]) [])⟩
+        val% «main» "child_carried", val% «main» "defer_stmt", val% «main» "s65.e.s0#1"]) [])⟩
 
 section Witness
 

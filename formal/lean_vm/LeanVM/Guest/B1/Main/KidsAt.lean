@@ -19,9 +19,10 @@ import LeanVM.Guest.StmtsAppend
 /-!
 # The children, placed
 
-`KidH`: a child's honest data (its counts, its base `written[c]`, its two claim lists' digests, its
-DA digest, its deferred claim's cells), and what it determines: the statement's digest `pi`.
-`KidOkC`: what child `c` needs of the caller's words `Lin` (the running counts, the statement's
+`KidH`: a child's honest data (its counts, read as `g^ex`, `g^es` off `counts`, its base
+`written[c]`, its two claim lists' digests, its DA digest, its deferred claim's cells), and what it
+determines: the statement's digest `pi`.
+`KidOkC`: what child `c` needs of the caller's words `Lin` (its offset and counts, the statement's
 digest in `child_pi_table`, the DA digest in `da_digests`, the deferred cells) and of its callees
 not lifted here (the two `child_claim_list_digest` calls and `verify_sub`, as `CompleteAtD`
 hypotheses). `l5Pre_straight`, `l5Body_split`, `l5_loop`: `main_loop4`'s body, a straight
@@ -69,21 +70,23 @@ variable (fs : FnId → ℕ) (cert : FnId → V → ℕ)
 running counts at `g^W`, the DA digest at `g^(D + 2c)`, the statement's digest at `g^(Pi + 2c)`,
 the deferred cells at `g^(Cr + 24c)`) and their addresses in `Lin`, and its callees
 `child_claim_list_digest` (twice) and `verify_sub` complete reading `Lin`. -/
-structure KidOkC (Lin : Layout) (W D Pi Cr : ℕ) (lxt cover lxs lst spc lss s0 s1 gsq cfresh : E)
+structure KidOkC (Lin : Layout) (W Cn D Pi Cr : ℕ) (lxt cover lxs lst spc lss s0 s1 gsq cfresh : E)
     (c : ℕ) (k : KidH) : Prop where
   ex_lt : k.ex < 2 ^ 23
   es_lt : k.es < 2 ^ 23
   defer_len : k.defer.length = 24
   mem : ∀ rd, MemL rd Lin →
     LoadHolds rd (gen ^ W) c k.base ∧
-    LoadHolds rd (gen ^ W) (c + 1) (k.base * (gen ^ k.ex * gen ^ k.es)) ∧
+    LoadHolds rd (gen ^ Cn) (2 * c) (gen ^ k.ex) ∧
+    LoadHolds rd (gen ^ Cn) (2 * c + 1) (gen ^ k.es) ∧
     LoadHolds rd (gen ^ D) (2 * c) k.da.1 ∧
     LoadHolds rd (gen ^ D) (2 * c + 1) k.da.2 ∧
     LoadHolds rd (gen ^ Pi) (2 * c) (k.pi s0 s1).1 ∧
     LoadHolds rd (gen ^ Pi) (2 * c + 1) (k.pi s0 s1).2 ∧
     ReadsAt rd (gen ^ (Cr + 24 * c)) k.defer
-  reg : RegionL Lin (W + c) ∧ RegionL Lin (W + c + 1) ∧ RegionL Lin (D + 2 * c) ∧
-    RegionL Lin (D + 2 * c + 1) ∧ RegionL Lin (Pi + 2 * c) ∧ RegionL Lin (Pi + 2 * c + 1)
+  reg : RegionL Lin (W + c) ∧ RegionL Lin (Cn + 2 * c) ∧ RegionL Lin (Cn + 2 * c + 1) ∧
+    RegionL Lin (D + 2 * c) ∧ RegionL Lin (D + 2 * c + 1) ∧ RegionL Lin (Pi + 2 * c) ∧
+    RegionL Lin (Pi + 2 * c + 1)
   hX : CompleteAtD fs cert 23 fn_idx% «child_claim_list_digest» Lin [lxt, cover, k.base, lxs, gen ^ k.ex]
     (Returns [k.cx.1, k.cx.2])
   hS : CompleteAtD fs cert 23 fn_idx% «child_claim_list_digest» Lin

@@ -132,24 +132,24 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
       ← pow_add, ← pow_add, ← pow_add]
     exact congrArg (HPow.hPow gen) (by ring)
   have v430 : σ (.n (val% «main» "written~1")) = gen ^ (m.nc + 1) := by
-    rw [gM 397 6 396 (by norm_num) (by norm_num) (by decide +kernel), v6,
-      two 396 (by decide +kernel), pow_succ]
-  have v432 : σ (.n (val% «main» "s55#0")) = gen ^ (m.nrx + m.nrs) := by
-    rw [gM 399 2 5 (by norm_num) (by norm_num) (by decide +kernel), v2, v5, pow_add]
-  have v436 : σ (.n (val% «main» "s57#0")) = m.a409 * gen ^ m.nc := by
-    rw [gM 403 398 6 (by norm_num) (by norm_num) (by decide +kernel), v409, v6]
-  have v445 : σ (.n (val% «main» "s60#3")) = (gen ^ m.pick + gen ^ m.nc) * (gen ^ m.nd + 1) := by
-    rw [gM 412 409 411 (by norm_num) (by norm_num) (by decide +kernel),
-      gA 409 405 6 (by decide +kernel), gA 411 7 410 (by decide +kernel), vpick, v6, v7,
-      one 410 (by decide +kernel)]
+    rw [gM 398 6 397 (by norm_num) (by norm_num) (by decide +kernel), v6,
+      two 397 (by decide +kernel), pow_succ]
+  have v432 : σ (.n (val% «main» "s56#0")) = gen ^ (m.nrx + m.nrs) := by
+    rw [gM 400 2 5 (by norm_num) (by norm_num) (by decide +kernel), v2, v5, pow_add]
+  have v436 : σ (.n (val% «main» "s59#0")) = m.a409 * gen ^ m.nc := by
+    rw [gM 404 399 6 (by norm_num) (by norm_num) (by decide +kernel), v409, v6]
+  have v445 : σ (.n (val% «main» "s62#3")) = (gen ^ m.pick + gen ^ m.nc) * (gen ^ m.nd + 1) := by
+    rw [gM 413 410 412 (by norm_num) (by norm_num) (by decide +kernel),
+      gA 410 406 6 (by decide +kernel), gA 412 7 411 (by decide +kernel), vpick, v6, v7,
+      one 411 (by decide +kernel)]
   have v448 : σ (.n (val% «main» "da")) = m.aDa * gen ^ (2 * m.pick) := by
-    rw [gM 415 375 414 (by norm_num) (by norm_num) (by decide +kernel),
-      gM 414 405 405 (by norm_num) (by norm_num) (by decide +kernel), vDa, vpick, ← pow_add,
+    rw [gM 416 375 415 (by norm_num) (by norm_num) (by decide +kernel),
+      gM 415 406 406 (by norm_num) (by norm_num) (by decide +kernel), vDa, vpick, ← pow_add,
       two_mul]
-  have v451 : σ (.n (val% «main» "s63#1")) = gen ^ m.nc + 1 := by
-    rw [gA 418 6 417 (by decide +kernel), v6, one 417 (by decide +kernel)]
-  have v480 : σ (.n (val% «main» "s66#0")) = 1 := one 449 (by decide +kernel)
-  have v484 : σ (.n (val% «main» "s67#0")) = gen := two 451 (by decide +kernel)
+  have v451 : σ (.n (val% «main» "s65#1")) = gen ^ m.nc + 1 := by
+    rw [gA 419 6 418 (by decide +kernel), v6, one 418 (by decide +kernel)]
+  have v480 : σ (.n (val% «main» "s68#0")) = 1 := one 450 (by decide +kernel)
+  have v484 : σ (.n (val% «main» "s69#0")) = gen := two 452 (by decide +kernel)
   -- the reads
   have rdL : ∀ d p o v, Atom.load (.n d) (.n p) o ∈ mDefAtoms →
       Atom.load (.n d) (.n p) o ∉ mStoresL → LoadHolds rd (σ (.n p)) o v → σ (.n d) = v := by
@@ -157,18 +157,18 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
     rcases (hD _ h : Good rd mStores (mOrc m) σ (.load _ _ _)) with h | h
     · exact absurd (by rw [mStores_eq] at h; exact h) hn
     · rw [h, rdAt_of_load hv]
-  have r437 : σ (.n (val% «main» "s57#1")) = gen ^ m.total :=
-    rdL 404 403 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v436]; exact hm.wN)
+  have r437 : σ (.n (val% «main» "s59#1")) = gen ^ m.total :=
+    rdL 405 404 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v436]; exact hm.wN)
   have r476 : σ (.n (val% «main» "own_0~2")) = (digestHalves m.dap).1 :=
-    rdL 445 415 0 _ (by decide +kernel) (by simp [mStoresL]) (by
+    rdL 446 416 0 _ (by decide +kernel) (by simp [mStoresL]) (by
       rw [v448]; exact hm.dap 0 (by simp [digestCells]))
   have r477 : σ (.n (val% «main» "own_0~3")) = (digestHalves m.dap).2 :=
-    rdL 446 415 1 _ (by decide +kernel) (by simp [mStoresL]) (by
+    rdL 447 416 1 _ (by decide +kernel) (by simp [mStoresL]) (by
       rw [v448]; exact hm.dap 1 (by simp [digestCells]))
-  have r481 : σ (.n (val% «main» "s66#1")) = (digestHalves m.sdg).1 :=
-    rdL 450 449 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v480]; exact hm.h0)
-  have r485 : σ (.n (val% «main» "s67#1")) = (digestHalves m.sdg).2 :=
-    rdL 452 451 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v484]; exact hm.h1)
+  have r481 : σ (.n (val% «main» "s68#1")) = (digestHalves m.sdg).1 :=
+    rdL 451 450 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v480]; exact hm.h0)
+  have r485 : σ (.n (val% «main» "s69#1")) = (digestHalves m.sdg).2 :=
+    rdL 453 452 0 _ (by decide +kernel) (by simp [mStoresL]) (by rw [v484]; exact hm.h1)
   -- the carried tags
   have htags : lxTagsV.map σ = lxTagWords := by
     apply List.ext_getElem (by simp [lxTagsV, lxTagWords, lxTagVals]; decide)
@@ -252,7 +252,7 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
       rw [e_add_eq_zero_iff]
       rcases hok with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rw [r437, v42]
-      · rw [v445, gC 413 (word 0 0) (by decide +kernel), word_zero]
+      · rw [v445, gC 414 (word 0 0) (by decide +kernel), word_zero]
         rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hb.nd with h | h
         · rw [h, pow_zero, show (1 : E) + 1 = 0 from e_add_eq_zero_iff.mpr rfl, mul_zero]
         · rw [hb.pickD h, show gen ^ m.nc + gen ^ m.nc = 0 from e_add_eq_zero_iff.mpr rfl,
@@ -267,12 +267,12 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
     have := hG _ (atom_mem_of_atomsIn' hb')
     rw [← atomEqb_sound he] at this
     exact this
-  have hleafc : ∀ k < 23, σ (.n ((val% «main» "s63.t.s1.u0.s0#0") + k)) = 0 := by
+  have hleafc : ∀ k < 23, σ (.n ((val% «main» "s65.t.s1.u0.s0#0") + k)) = 0 := by
     intro k hk
     obtain ⟨b, hb', he⟩ := List.any_eq_true.mp (List.all_eq_true.mp mLeafC_ok k (List.mem_range.mpr hk))
     have := hG _ (atom_mem_of_atomsIn' hb')
     rw [← atomEqb_sound he] at this
-    rw [show σ (.n (420 + k)) = word 0 0 from this, word_zero]
+    rw [show σ (.n (421 + k)) = word 0 0 from this, word_zero]
   have hzc : ∀ d, Atom.const (.n d) (word 0 0) ∈ atomsIn mDaZ → σ (.n d) = 0 := by
     intro d h
     have h' := atom_mem_of_atomsIn' h
@@ -302,7 +302,7 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
       rw [hO (by decide), hbyte v hv]
       have := hm.bytes v (by simpa using hv)
       simpa [mOrc] using this
-    · show LoadHolds rd (σ (.n (val% «main» "written"))) 0 (σ (.n (val% «main» "s55#0")))
+    · show LoadHolds rd (σ (.n (val% «main» "written"))) 0 (σ (.n (val% «main» "s56#0")))
       rw [v409, v432]; exact hm.w0
   have mB1 : ∀ {P : List Stmt}, (∀ s ∈ P, s ∈ mPre ++ mMid ++ mPost) →
       ∀ a ∈ atomsIn P, a.Holds rd σ := fun hP a ha => hB1 a (mem_atomsIn' (hP _ (atom_mem_of_atomsIn' ha)))
@@ -367,7 +367,7 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
     have := mem_storesIn sLf ha haS
     simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at this
     rcases this with ⟨k, hk, rfl⟩ | rfl
-    · show LoadHolds rd (σ (.n (val% «main» "defer_stmt"))) k (σ (.n (420 + k)))
+    · show LoadHolds rd (σ (.n (val% «main» "defer_stmt"))) k (σ (.n (421 + k)))
       rw [hO (by decide), hleafc k hk]
       have := hm.leaf h0 k (by simp; omega)
       rw [List.getElem_append_left (by simp; omega), List.getElem_replicate] at this
@@ -379,9 +379,9 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
   have hAgg : ∀ a ∈ atomsIn mAgg, a.Holds rd σ :=
     blk (fun s hs => by clear * - hs; simp only [mFlat, List.mem_append]; tauto)
       (fun _ a ha haS => by have := mem_storesIn sAg ha haS; simp at this)
-  have v465 : σ (.n (val% «main» "s63.e.s0#1")) = m.et * word 133823759239872512 0 := by
-    rw [gM 444 46 443 (by norm_num) (by norm_num) (by decide +kernel),
-      gC 443 (word 133823759239872512 0) (by decide +kernel), hO (by decide)]
+  have v465 : σ (.n (val% «main» "s65.e.s0#1")) = m.et * word 133823759239872512 0 := by
+    rw [gM 445 46 444 (by norm_num) (by norm_num) (by decide +kernel),
+      gC 444 (word 133823759239872512 0) (by decide +kernel), hO (by decide)]
     simp [mOrc]
   exact ⟨mB1 (by intro s hs; clear * - hs; simp only [List.mem_append]; tauto),
     mB1 (by intro s hs; clear * - hs; simp only [List.mem_append]; tauto),
@@ -393,7 +393,7 @@ theorem main_core {rd : Reader} {m : MainIn} {M : ℕ} (hl : Sig.MemOK rd M) (hM
     gd 370 369 2 _ (by decide +kernel) (by decide +kernel) v2, one 371 (by decide +kernel),
     gd 373 372 5 _ (by decide +kernel) (by decide +kernel) v5, one 374 (by decide +kernel),
     v384, v387, v389, v415, v421, v427, v430, v432,
-    gd 401 400 6 _ (by decide +kernel) (by decide +kernel) v6, one 402 (by decide +kernel),
+    gd 402 401 6 _ (by decide +kernel) (by decide +kernel) v6, one 403 (by decide +kernel),
     v436, v448, v451, v465, r476, r477, v480, v484, htags⟩
 
 end

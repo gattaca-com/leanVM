@@ -1,5 +1,7 @@
 """`main`'s rules: its long loop `main_loop2` checked in windows of its own sizes (`windows.py`)."""
 
+from sigseed import sig, cell, num, ex, run
+
 # instructions per code window (`core.py`), per pairing window (`pair.py`), per frame walk window (`frame_gen.py`)
 CORE_WIN = {'main_loop2': 6144}
 PAIR_WIN = {'main_loop2': 16384}
@@ -13,6 +15,25 @@ STATIC = {'main_loop0': (2, 'loop', 'L1'), 'main_loop1': (3, 'loop', 'L2'), 'mai
           'main_loop3': (5, 'loop', 'L4')}
 # `main_loop4`'s frame weight in `VsCountData`: module, order (`vscount.om_names`)
 COUNT_OM = {'main_loop4': ('VsCountData', 2)}
+
+# `main_loop4(xc, bound, written, counts, lx_table, cover, lx_slots_g, sphincs_table, sp_cover, sphincs_slots_g,
+# carried, da_digests, iv_0, iv_1, child_pi, g_squares, child_fresh)`: it reads the claim tables below their slot
+# counts, `g_squares`' cells, and `written[x]`, `counts[2x]`, `counts[2x + 1]` (`child_offsets`' runs) below `bound`;
+# it writes each child's carried claims, digests, statement and fresh cells.
+def _ml4():
+    gs = cell(0, [(17, 1)])
+    preR = ([run(cell(0, [(t, 1)]), num(0), ex(n), 4, d) for t, n in ((6, 8), (9, 11)) for d in range(4)] +
+            [run(gs, num(0), num(16), 1, d) for d in range(50, 163, 16)] +
+            [run(gs, num(0), num(64), 1, 0), run(gs, num(0), num(242), 1, 0), run(gs, num(1), num(34), 1, 2 ** 64 - 2),
+             run(cell(236, [(17, 1)]), num(0), num(32), 1, 0), run(cell(236, [(17, 1)]), num(0), num(2048), 1, 0)] +
+            [run(cell(0, [(4, 1)]), num(0), ex(3), 1, 0)] + [run(cell(0, [(5, 1)]), num(0), ex(3), 2, d) for d in range(2)])
+    postL = [run(cell(0, [(o, 1)]), ex(2), ex(3), S, d) for o, S in ((12, 24), (13, 2), (16, 2), (18, 24))
+             for d in range(S)]
+    return sig(range(19), 19, [], pre=[cell(0, [(17, 1)])], preR=preR, term=['(%s, %s)' % (ex(2), ex(3))],
+               postL=postL)
+
+
+CONTRACTS = {'main_loop4': _ml4()}
 
 
 def l5_parts(C, k):
@@ -100,15 +121,16 @@ def _deployed(W):
     import fnrules
     L, fs, SB, SKt, v = W.L, W.fs, W.SB, W.SKt, W.v
     lp = [L('main_loop%d' % i) for i in range(5)]
-    # `main`'s frame and buffers (`283` words), `exponent_tables`' (its table's size its own, `B1.expTabN`) and each
-    # callee's frame and bound
+    co, col = 'child_offsets', L('child_offsets_loop0')
+    # `main`'s frame and buffers (`283` words and `55` per child), `exponent_tables`' (its table's size its own,
+    # `B1.expTabN`) and each callee's frame and bound
     base = (fs('main') + 283 + fs('exponent_tables') + fnrules.lean_def_at('B1/Bits/Tables.lean', 'expTabN')
             + 2 * (v('clC') + fs('claim_list_digest')) + fs(lp[0]) + fs(lp[1]) + fs(lp[2]) + fs(lp[3])
             + (v('l5A0') + fs(lp[4])) + (v('agA0') + fs('aggregate_claims'))
-            + SB('statement_digest') + fs('statement_digest'))
+            + SB('statement_digest') + fs('statement_digest') + fs(col) + fs(co))
     # its own loops at `B1.Main.iterK`, their runs' phantoms in the base
     words = [base, v('clS'), 5 + SKt(lp[0]) + SKt(lp[1]), SKt(lp[2]), SKt(lp[3]), v('dvC') + fs('da_verify'),
-             v('dvS'), v('dvP'), 53 + v('l5A1') + v('agA1'), v('l5A2')]
+             v('dvS'), v('dvP'), 55 + v('l5A1') + v('agA1') + SKt(col), v('l5A2')]
     R = fnrules.MODS
     instrs = {}
     for lop, P, k in W.OPS:
@@ -123,8 +145,9 @@ def _deployed(W):
         om5, ccA, ccS, vst = l5_parts(W.C, k)
         # `Budget.l5C`: `main_loop4`'s frame, two claim lists' constants, the statement's digest.
         l5C = om5 + 2 * ccA + st('statement_digest')
-        instrs[lop] = ([W.g.pm[1][k] + st('exponent_tables') + st('statement_digest') + jt + 2 * clA, clS,
-                        lpc(lp[0]) + lpc(lp[1]), lpc(lp[2]), lpc(lp[3]), dvA, dvR, dvP, l5C + aggC + aggD, ccS], vst)
+        instrs[lop] = ([W.g.pm[1][k] + st('exponent_tables') + st('statement_digest') + jt + 2 * clA
+                        + W.g.pm[W.g.fid(co)][k], clS, lpc(lp[0]) + lpc(lp[1]), lpc(lp[2]), lpc(lp[3]), dvA, dvR, dvP,
+                        l5C + aggC + aggD + lpc(col), ccS], vst)
     return words, instrs
 
 
@@ -160,7 +183,7 @@ set_option maxRecDepth 100000 in
 theorem deployedBudget_instrs (Bvf : ℕ → ℕ → ℕ) (op : Opcode) :
     (Budget.deployedBudget Bvf).instrs op = deployedInstrs op := by
   simp only [Budget.deployedBudget, Budget.mainBudget, Budget.mainInstrs]
-  cases op <;> simp only [deployedInstrs, mainCounts, kcExp, kcSd, kcL1, kcL2, kcL3, kcL4, kcAggC, kcAggD, kcClA, kcClS, kcDvA, kcDvR, kcDvP, B2C.jtSets] <;> congr 1
+  cases op <;> simp only [deployedInstrs, mainCounts, kcExp, kcSd, kcL1, kcL2, kcL3, kcL4, kcAggC, kcAggD, kcCoL, kcClA, kcClS, kcDvA, kcDvR, kcDvP, B2C.jtSets] <;> congr 1
 '''
 
     def out():

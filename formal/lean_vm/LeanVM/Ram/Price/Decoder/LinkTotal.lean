@@ -31,7 +31,7 @@ open LeanVM.Parameters LeanVM.Semantics LeanVM.Guest LeanVM.Guest.DecodeR LeanVM
 @[expose] public section
 
 /-- The decoder's constant price: the baby-step tables, the readers', the rest. -/
-def decConst : ℕ := 2 ^ 33 + readersConst + 58 * dlB + 381500000
+def decConst : ℕ := 2 ^ 33 + readersConst + 58 * dlB + 381530000
 
 /-- **The decoder's price** on a valid execution of the guest. -/
 theorem decoderPrice_le {input : PublicInput} {t : Execution guestProgram}

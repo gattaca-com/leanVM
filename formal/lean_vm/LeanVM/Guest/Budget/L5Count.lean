@@ -233,19 +233,19 @@ theorem l5_walk {σ : Val} {fn : Fn} {es : List Ev} {vs : List V}
 set_option maxRecDepth 10000 in
 /-- **The children loop's instructions**: the iterations from child `c` weigh at most the sum of
 their `l5B`. -/
-theorem l5_weight_le (op : Opcode) {ex es X S : ℕ → ℕ} {MX MS : ℕ → Bool} {Pvs : ℕ → Tree → Prop}
+theorem l5_weight_le (op : Opcode) {X S : ℕ → ℕ} {MX MS : ℕ → Bool} {Pvs : ℕ → Tree → Prop}
     (V : ℕ → ℕ)
     (N : ℕ) (hX : ∀ c, X c / 17 < 2 ^ 64 - 1) (hS : ∀ c, S c / 17 < 2 ^ 64 - 1)
     (hV : ∀ c, c < N → ∀ (rd : Reader) (t : Tree) (args rets : List E), Pvs c t →
       t.Valid coreProgram rd args rets → t.BufsOk coreProgram →
         t.weight (B2C.ωArm B2C.xmssArmC op) ≤ V c) :
     ∀ m c (rd : Reader) (t : Tree) (args rets : List E), c + m ≤ N →
-      L5From ex es (fun c => ccHonest (X c) (MX c)) (fun c => ccHonest (S c) (MS c)) Pvs m c t →
+      L5From (fun c => ccHonest (X c) (MX c)) (fun c => ccHonest (S c) (MS c)) Pvs m c t →
       t.Valid coreProgram rd args rets → t.BufsOk coreProgram →
         t.weight (B2C.ωArm B2C.xmssArmC op) ≤ iterSum (l5B op X S MX MS V) c m
   | 0, _, _, _, _, _, _, h, _, _ => h.elim
   | m + 1, c, rd, t, args, rets, hN, h, hv, hb => by
-    obtain ⟨σ, bufs, ks, rfl, -, -, hcalls, hKT⟩ := h
+    obtain ⟨σ, bufs, ks, rfl, hcalls, hKT⟩ := h
     have hv' := hv
     obtain ⟨fn, hf, -, es', vs', hw, -, hes, hk⟩ := hv'
     have he := l5_walk hf hw
@@ -253,7 +253,7 @@ theorem l5_weight_le (op : Opcode) {ex es X S : ℕ → ℕ} {MX MS : ℕ → Bo
     rw [hcalls] at hk
     have hk' := kids_weight_leL (B2C.ωArm B2C.xmssArmC op) (l5CallList σ)
       (l5Ts (ccHonest (X c) (MX c)) (ccHonest (S c) (MS c)) (Pvs c)
-        (L5From ex es (fun c => ccHonest (X c) (MX c)) (fun c => ccHonest (S c) (MS c)) Pvs m
+        (L5From (fun c => ccHonest (X c) (MX c)) (fun c => ccHonest (S c) (MS c)) Pvs m
           (c + 1)))
       [ccW op (X c) (MX c), ccW op (S c) (MS c), kcSd op, V c, iterSum (l5B op X S MX MS V) (c + 1) m]
       ks hk hb.2 hKT

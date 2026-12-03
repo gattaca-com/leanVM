@@ -14,7 +14,7 @@ public import LeanVM.Guest.Data.NameStrings
 /-!
 # `main`'s free callees
 
-`exponent_tables`, `statement_digest`, `claim_list_digest`, `da_verify`, `main_loop0` and `main_loop1` pass
+`exponent_tables`, `statement_digest`, `claim_list_digest`, `da_verify`, `main_loop0`, `main_loop1` and `child_offsets` pass
 `exactFree`, so every valid tree of one is exact on every reader; `main`'s own body has no computed hint
 (`main_pinned`).
 -/
@@ -42,6 +42,9 @@ theorem main_loop0_exactFree : ExactFreeG fn_idx% «main_loop0» :=
 
 theorem main_loop1_exactFree : ExactFreeG fn_idx% «main_loop1» :=
   exactFreeG_of (j := idx% «main_loop1») (by decide +kernel)
+
+theorem child_offsets_exactFree : ExactFreeG fn_idx% «child_offsets» :=
+  exactFreeG_of (j := idx% «child_offsets») (by decide +kernel)
 
 /-- `main`'s own computed hints are pinned by the next atom: it has none. -/
 theorem main_pinned : Stmt.blockNextOk isComputed pinsInverse (fn% «main»).body = true := by

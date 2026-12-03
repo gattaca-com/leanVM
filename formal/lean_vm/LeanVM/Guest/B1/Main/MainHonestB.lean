@@ -9,6 +9,7 @@ module
 
 public import LeanVM.Guest.B1.Main.MainHonestT
 public import LeanVM.Guest.B1.Main.MainGoalsStaticB
+public import LeanVM.Guest.B1.Main.MainGoalCo
 public import LeanVM.Guest.AcceptableChild
 public import LeanVM.Guest.Data.NameStrings
 
@@ -45,7 +46,7 @@ def mBs (fs SB SK : FnId → ℕ) (m : MainIn) (b : MainBs) : List ℕ :=
       m.nsd * iterK fs SK fn_idx% «main_loop1» + fs fn_idx% «main_loop1»,
     m.nrx * iterK fs SK fn_idx% «main_loop2» + fs fn_idx% «main_loop2»,
         m.nrs * iterK fs SK fn_idx% «main_loop3» + fs fn_idx% «main_loop3»] ++ (if m.nd = 1 then [b.Bd]
-        else []) ++ [b.B5] ++
+        else []) ++ [coBnd fs SK m.nc, b.B5] ++
     (if m.nc = 0 then [] else [b.Ba]) ++ [SB fn_idx% «statement_digest»]
 
 /-- **`main`'s words**, its callees within `mBs`. -/
@@ -69,6 +70,9 @@ structure MainStaticGoalsB (SB SK : FnId → ℕ) : Prop where
   l3 : MainGoalL3B fs cert fp iv s w SK
   l4 : MainGoalL4B fs cert fp iv s w SK
   st : MainGoalStB fs cert fp iv s w SB
+  co : CompleteAtDTB fs cert 23 fn_idx% «child_offsets» (hLmain fs fp iv s w)
+    [(hm fs fp iv s w).aCn, (hm fs fp iv s w).a409, gen ^ (hm fs fp iv s w).nc] (Returns []) (fun _ => True)
+    (coBnd fs SK (hm fs fp iv s w).nc)
 
 variable {fs cert fp iv s w} {bytecode : List K}
 
@@ -83,6 +87,8 @@ structure MainStaticsMain (fs : FnId → ℕ) (SB SK : FnId → ℕ) : Prop wher
   l4 : TotalLeOn coreProgram fs fn_idx% «main_loop3» LoopPre
     (fun a => logG (a.getD 1 0) * iterK fs SK fn_idx% «main_loop3» + fs fn_idx% «main_loop3»)
   st : TotalLe coreProgram fs fn_idx% «statement_digest» (fun _ => SB fn_idx% «statement_digest»)
+  co : TotalLeOn coreProgram fs fn_idx% «child_offsets» (fun a => ∃ n < 2 ^ 34, a.getD 2 0 = gen ^ n)
+    (fun a => coBnd fs SK (logG (a.getD 2 0)))
 
 /-- **`main`'s static callees on the honest run, within their bounds.** -/
 theorem mainStaticGoalsB_of {SB SK : FnId → ℕ} (hbl : bytecode.length = 2 ^ 23)
@@ -92,7 +98,8 @@ theorem mainStaticGoalsB_of {SB SK : FnId → ℕ} (hbl : bytecode.length = 2 ^ 
     MainStaticGoalsB fs cert fp iv s w SB SK := by
   have hb : MainBounds (2 ^ 23) (hm fs fp iv s w) := hData_bounds hl fs fp
   exact ⟨mainGoalL1B hS.l1 (by have := hb.xd; omega), mainGoalL2B hS.l2 (by have := hb.sd; omega),
-    mainGoalL3B hr hl hxc hS.l3, mainGoalL4B hr hl hsc hS.l4, mainGoalStB hr hbl hS.st⟩
+    mainGoalL3B hr hl hxc hS.l3, mainGoalL4B hr hl hsc hS.l4, mainGoalStB hr hbl hS.st,
+    mainGoalCoB cert hl hS.co⟩
 
 end
 end LeanVM.Guest.B1.Main

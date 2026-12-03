@@ -58,7 +58,7 @@ theorem mainGoalAgTBRE (cert : FnId → V → ℕ) (SB SK : FnId → ℕ)
     have hpt : s.deferredClaim.bytecodePoint.length = 23 := by rw [hrel.hasBytecodeShape, hlog]
     rw [(batch_out hb.2).1, aggOut, aggRun, bsRun_len] at hpt
     exact hpt
-  have hdst := mem_hLmain fs fp iv s w (i := 9) (by omega)
+  have hdst := mem_hLmain fs fp iv s w (i := 10) (by omega)
   simp only [hOwn, List.getD_cons_succ, List.getD_cons_zero] at hdst
   have := aggregate_claims_completeAtTBRE fs cert SB SK h25 h26 h27 hbs
     (m := w.children.length) (by omega) hl.children_le_sixteen (cs := hKids iv w)

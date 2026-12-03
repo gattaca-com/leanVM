@@ -262,10 +262,10 @@ theorem decWit_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSmal
     (by omega) (gLogR d dl₀ (mw T d L 5)) 0 (by omega)
   have := daOpt_le h hT L
   have := l2Args_le h hT L
-  have := mwList_le (h L) hT.main [6, 393, 394, 395, 416, 444] (by simp)
-  have := fr_le (h L) (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 416, 444]) [] (w := 6)
+  have := mwList_le (h L) hT.main [6, 393, 394, 395, 417, 445] (by simp)
+  have := fr_le (h L) (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 417, 445]) [] (w := 6)
     (by simp [mwList, length_fwList]) (by omega)
-  have := aggHints_le h hT L (frR d (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 416, 444]) [])
+  have := aggHints_le h hT L (frR d (fn_idx% aggregate_claims) (mwList T d L [6, 393, 394, 395, 417, 445]) [])
   rw [decWitRC.price_eq]
   bound_by [hmw, hgl]
   simp only [decWitR, length_kidsR, length_rawXmssR, length_rawSphincsR, List.length_cons,

@@ -358,44 +358,59 @@ def KidStepC (C : CallRel) (rd : Reader) (written lxt cover lxs lst spc lss carr
     C fn_idx% «verify_sub» [p0, p1, s0, s1, gsq, cfresh * x ^ 24] [] ∧
     LoadHolds rd (written * x) 1 (base * (gen ^ ex * gen ^ es))
 
+/-- **`main_loop4`'s iteration at child `x`**: `KidStepC` with the counts as read at
+`counts · x^2`, without their bounds or `written[x · g]` (`child_offsets` checks those). -/
+def KidLoadC (C : CallRel) (rd : Reader) (written counts lxt cover lxs lst spc lss carried dadig s0 s1
+    cpi gsq cfresh x : E) : Prop :=
+  ∃ (base nx ns cx0 cx1 cs0 cs1 d0 d1 p0 p1 : E),
+    LoadHolds rd (written * x) 0 base ∧
+    LoadHolds rd (counts * x ^ 2) 0 nx ∧ LoadHolds rd (counts * x ^ 2) 1 ns ∧
+    coreProgram.Rel rd fn_idx% «child_claim_list_digest» [lxt, cover, base, lxs, nx] [cx0, cx1] ∧
+    coreProgram.Rel rd fn_idx% «child_claim_list_digest» [lst, spc, base * nx, lss, ns] [cs0, cs1] ∧
+    LoadHolds rd (dadig * x ^ 2) 0 d0 ∧ LoadHolds rd (dadig * x ^ 2) 1 d1 ∧
+    coreProgram.Rel rd fn_idx% «statement_digest» [s0, s1, cx0, cx1, cs0, cs1, d0, d1, carried * x ^ 24]
+      [p0, p1] ∧
+    LoadHolds rd (cpi * x ^ 2) 0 p0 ∧ LoadHolds rd (cpi * x ^ 2) 1 p1 ∧
+    C fn_idx% «verify_sub» [p0, p1, s0, s1, gsq, cfresh * x ^ 24] []
+
 theorem l5_stepC {rd : Reader} {C : CallRel} (hC : Unfolds rd C)
-    (hle : CallRel.Le C (coreProgram.Rel rd)) (hm : MemOk rd) {x : E} {ps : List E}
+    (hle : CallRel.Le C (coreProgram.Rel rd)) {x : E} {ps : List E}
     (h : C fn_idx% «main_loop4» (x :: ps) []) :
-    (∀ N written lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh,
-      ps = [N, written, lxt, cover, lxs, lst, spc, lss, carried, dadig, s0, s1, cpi, gsq,
+    (∀ N written counts lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh,
+      ps = [N, written, counts, lxt, cover, lxs, lst, spc, lss, carried, dadig, s0, s1, cpi, gsq,
         cfresh] →
-      KidStepC C rd written lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh x) ∧
+      KidLoadC C rd written counts lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh x) ∧
       (x * gen + ps.headD 0 ≠ 0 → C fn_idx% «main_loop4» (x * gen :: ps) []) := by
   have hf := l5_idx
   have hok := l5_ok
   simp only [l5Ok, Bool.and_eq_true, decide_eq_true_eq] at hok
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hshape, hlen⟩, hm16⟩, hl17⟩, hg18⟩, hg19⟩, hm28⟩, hcx⟩,
-    hm31⟩, hcs⟩, hm39⟩, hm41⟩, hl42⟩, hl43⟩, hsd⟩, hm47⟩, hl44⟩, hm48⟩, hl45⟩, hm54⟩, hvs⟩,
-    hm55⟩, hm56⟩, hl55⟩ := hok
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hshape, hlen⟩, hmb⟩, hlb⟩, hmm0⟩, hmm⟩, hlx⟩, hls⟩, hcx⟩, hm31⟩,
+    hcs⟩, hm39⟩, hm41⟩, hl42⟩, hl43⟩, hsd⟩, hm47⟩, hl44⟩, hm48⟩, hl45⟩, hm54⟩, hvs⟩ := hok
   obtain ⟨σ, hx, hps, hall, hnext⟩ := loop_stepC hC hf hshape h
-  refine ⟨fun N written lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh hN
+  refine ⟨fun N written counts lxt cover lxs lst spc lss carried dadig s0 s1 cpi gsq cfresh hN
     => ?_, hnext⟩
   have hat := atoms_of_flat hall
-  have hpar : (coreProgram.getD idx% «main_loop4» default).params = (List.range 16).map V.n := by
+  have hpar : (coreProgram.getD idx% «main_loop4» default).params = (List.range 17).map V.n := by
     have hs := hshape
     simp only [loopShapeF, Bool.and_eq_true, decide_eq_true_eq] at hs
     rw [hs.1.2, hlen]
   rw [hpar, hN] at hps
   simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons,
     List.map_nil, List.cons_append, List.tail_cons, List.cons.injEq, and_true] at hps
-  obtain ⟨-, hwr, hlxt, hcov, hlxs, hlst, hspc, hlss, hcar, hdad, hs0, hs1, hcpi, hgsq,
+  obtain ⟨-, hwr, hcn, hlxt, hcov, hlxs, hlst, hspc, hlss, hcar, hdad, hs0, hs1, hcpi, hgsq,
     hcf⟩ := hps
-  obtain ⟨ex, hex, hnx⟩ := load_gpow hm (touch_sound hg18 hat)
-  obtain ⟨es, hes, hns⟩ := load_gpow hm (touch_sound hg19 hat)
-  have h16 : σ (.n (val% «main_loop4» "base~0")) = written * x := by rw [isMul_sound hm16 hat, hwr, hx]
-  have h28 : σ (.n (val% «main_loop4» "nsub_g")) = gen ^ ex * gen ^ es := by rw [isMul_sound hm28 hat, hnx, hns]
-  refine ⟨σ (.n (val% «main_loop4» "base")), σ (.n (val% «main_loop4» "cx_0")), σ (.n (val% «main_loop4» "cx_1")), σ (.n (val% «main_loop4» "cs_0")), σ (.n (val% «main_loop4» "cs_1")), σ (.n (val% «main_loop4» "pi_0~2")), σ (.n (val% «main_loop4» "pi_0~3")),
-    σ (.n (val% «main_loop4» "pi_0")), σ (.n (val% «main_loop4» "pi_1")), ex, es, ?_, hex, hes, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have := load_sound hl17 hat; rwa [h16] at this
+  have hb0 : σ (.n (val% «main_loop4» "base~0")) = written * x := by rw [isMul_sound hmb hat, hwr, hx]
+  have hmeta : σ (.n (val% «main_loop4» "meta")) = counts * x ^ 2 := by
+    rw [isMul_sound hmm hat, isMul_sound hmm0 hat, hcn, hx, sq, mul_assoc]
+  refine ⟨σ (.n (val% «main_loop4» "base")), σ (.n (val% «main_loop4» "nsub_x_g")), σ (.n (val% «main_loop4» "nsub_s_g")), σ (.n (val% «main_loop4» "cx_0")), σ (.n (val% «main_loop4» "cx_1")), σ (.n (val% «main_loop4» "cs_0")), σ (.n (val% «main_loop4» "cs_1")), σ (.n (val% «main_loop4» "pi_0~2")), σ (.n (val% «main_loop4» "pi_0~3")),
+    σ (.n (val% «main_loop4» "pi_0")), σ (.n (val% «main_loop4» "pi_1")), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have := load_sound hlb hat; rwa [hb0] at this
+  · have := load_sound hlx hat; rwa [hmeta] at this
+  · have := load_sound hls hat; rwa [hmeta] at this
   · have := hle _ _ _ (call_of_flat hall hcx)
-    simpa [hlxt, hcov, hlxs, hnx] using this
+    simpa [hlxt, hcov, hlxs] using this
   · have := hle _ _ _ (call_of_flat hall hcs)
-    simpa [isMul_sound hm31 hat, hlst, hspc, hlss, hnx, hns] using this
+    simpa [isMul_sound hm31 hat, hlst, hspc, hlss] using this
   · have := load_sound hl42 hat; rwa [monoIs_sound hm41 hat, hdad, hx] at this
   · have := load_sound hl43 hat; rwa [monoIs_sound hm41 hat, hdad, hx] at this
   · have := hle _ _ _ (call_of_flat hall hsd)
@@ -404,8 +419,6 @@ theorem l5_stepC {rd : Reader} {C : CallRel} (hC : Unfolds rd C)
   · have := load_sound hl45 hat; rwa [monoIs_sound hm48 hat, hcpi, hx] at this
   · have := call_of_flat hall hvs
     simpa [monoIs_sound hm54 hat, hs0, hs1, hgsq, hcf, hx] using this
-  · have := load_sound hl55 hat
-    rwa [isMul_sound hm56 hat, isMul_sound hm55 hat, h28, hwr, hx] at this
 
 end
 end LeanVM.Guest.B1.Main

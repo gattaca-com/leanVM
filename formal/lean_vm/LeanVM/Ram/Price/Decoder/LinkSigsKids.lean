@@ -211,18 +211,18 @@ theorem kidStmt_le (h : Reads d κ dl₀ pdl₀ Dl) {T : CellTabs} (hT : TabsSma
   have := cellPow_le (c := c) (k := 34) (by omega) (by omega)
   have := cellPow_le (c := c + 1) (k := 35) (by omega) (by omega)
   have := cellPow_le (c := 24 * c) (k := 39) (by omega) (by omega)
-  have := (h L).word ((mw T d L 398).limb 0 * addressOfIndex c)
-  have := (h L).word ((mw T d L 398).limb 0 * addressOfIndex (c + 1))
+  have := (h L).word ((mw T d L 399).limb 0 * addressOfIndex c)
+  have := (h L).word ((mw T d L 399).limb 0 * addressOfIndex (c + 1))
   have := daDigest_le h L (mw T d L 375) hc
   have := wordsFromR_le (h L) 24 ((mw T d L 395).limb 0 * addressOfIndex (24 * c)) (by omega)
   have := deferOfCells_le (wordsFromR d L ((mw T d L 395).limb 0 * addressOfIndex (24 * c)) 24)
-  have ha := gLogR_lt d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex c))
-  have hb := gLogR_lt d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex (c + 1)))
+  have ha := gLogR_lt d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex c))
+  have hb := gLogR_lt d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex (c + 1)))
   rw [kidStmtR.c0.price_eq]
   bound_by [hmw, hgl]
   simp only [kidStmtR, length_xmssSlotsR, length_sphincsSlotsR]
-  generalize gLogR d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex c)) = a at *
-  generalize gLogR d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex (c + 1))) = b at *
+  generalize gLogR d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex c)) = a at *
+  generalize gLogR d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex (c + 1))) = b at *
   have hn := countIn_lt hx.marks.size a b
   have := countIn_le hx.marks (a := a) (b := b) (by omega) (by omega)
   have := kidSlotsIn_le hx.marks tx.2 (a := a) (b := b) (by omega) (by omega)

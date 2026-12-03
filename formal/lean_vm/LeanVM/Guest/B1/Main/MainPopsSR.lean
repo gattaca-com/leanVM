@@ -18,9 +18,9 @@ public import LeanVM.Guest.Data.NameStrings
 /-!
 # `main`'s loops with their pops
 
-The honest entries, none depending on the memory (`mainPopsH`): `dupXPops`, `dupSPops` (the duplicate claims' cells), `xRawPops`, `sRawPops` (each raw signature's index and check, `xRawPops_eq`, `sRawPops_eq` against `rawXD`, `rawSD`).
+The honest entries, none depending on the memory (`mainPopsH`): `coPopsH` (the children's counts), `dupXPops`, `dupSPops` (the duplicate claims' cells), `xRawPops`, `sRawPops` (each raw signature's index and check, `xRawPops_eq`, `sRawPops_eq` against `rawXD`, `rawSD`).
 
-* `mainPopsS_l1`, `mainPopsS_l2`: `MainPopsS`' fields for `main_loop0`, `main_loop1` (`mfL1_pops`, `mfL2_pops`);
+* `mainPopsS_l1`, `mainPopsS_l2`, `mainPopsS_co`: `MainPopsS`' fields for `main_loop0`, `main_loop1`, `child_offsets` (`mfL1_pops`, `mfL2_pops`, `mainCo_pops`);
 * `mainGoalL4R`: `main_loop3` on an honest run within its static bound, by trees popping its iterations' entries;
 * `mainGoalsRR_l3`, `mainGoalsRR_l4`: `MainGoalsRR`'s fields for `main_loop2`, `main_loop3` (`mainGoalL3R`, `mainGoalL4R`);
 * `mainSegs_d0`, `mainSegs_d1`, `mainSegs_r2`, `mainSegs_r3`: `MainSegs`' fields for the four loops, a loop not entered popping `[]`;
@@ -76,7 +76,7 @@ def sRawPops (s : NodeStatement) (w : NodeWitness) : List Pop :=
 /-- **`main`'s callees' honest entries**, the claim lists' digests' and the children's loop's given. -/
 def mainPopsH (px ps p5 : Reader → List Pop) (s : NodeStatement) (w : NodeWitness) : MainPops :=
   ⟨px, ps, fun _ => dupXPops s w, fun _ => dupSPops s w, fun _ => xRawPops s w, fun _ => sRawPops s w,
-    fun _ => daPopsH w, p5, fun _ => Hints.batchPushes w.batchingHints⟩
+    fun _ => daPopsH w, fun _ => coPopsH w, p5, fun _ => Hints.batchPushes w.batchingHints⟩
 
 variable {fs : FnId → ℕ} {cert : FnId → V → ℕ} {fp : ℕ} {iv : Digest256} {s : NodeStatement}
   {w : NodeWitness} {bytecode : List K}
@@ -118,6 +118,15 @@ theorem mainPopsS_l2 (hl : GuestLimits s w) {q : MainPops} (hq : ∀ rd, q.p1 rd
         t.pops coreProgram rd = q.p1 rd := fun hn rd _ hL t rets htn hv => by
   rw [hq]
   exact mfL2_pops hl hn hL t rets htn hv
+
+/-- **`MainPopsS.co`**, `q` popping the children's counts. -/
+theorem mainPopsS_co (hl : GuestLimits s w) {q : MainPops} (hq : ∀ rd, q.pco rd = coPopsH w) :
+    ∀ rd, LowDef 23 rd → MemL rd (hLmain fs fp iv s w) →
+      ∀ (t : Tree) rets, t.name = fn_idx% «child_offsets» → t.Valid coreProgram rd
+        [(hm fs fp iv s w).aCn, (hm fs fp iv s w).a409, gen ^ (hm fs fp iv s w).nc] rets →
+        t.pops coreProgram rd = q.pco rd := fun rd _ hL t rets htn hv => by
+  rw [hq]
+  exact mainCo_pops hl hL t rets htn hv
 
 /-! ## Route R: the raw signatures' loops -/
 

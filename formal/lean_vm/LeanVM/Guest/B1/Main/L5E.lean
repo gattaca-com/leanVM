@@ -50,16 +50,16 @@ theorem l5_pinned :
   rw [l5_body]; decide +kernel
 
 /-- **A valid tree of `L5From` is exact** when its `verify_sub` trees are. -/
-theorem l5From_every {rd : Reader} {ex es : ℕ → ℕ} {Pxs Pss Pvs : ℕ → Tree → Prop}
+theorem l5From_every {rd : Reader} {Pxs Pss Pvs : ℕ → Tree → Prop}
     (hPv : ∀ c t, Pvs c t → t.Every (ExactAt coreProgram rd)) :
     ∀ m c (t : Tree) (args rets : List E), t.Valid coreProgram rd args rets →
-      L5From ex es Pxs Pss Pvs m c t → t.Every (ExactAt coreProgram rd) := by
+      L5From Pxs Pss Pvs m c t → t.Every (ExactAt coreProgram rd) := by
   intro m
   induction m with
   | zero => intro _ _ _ _ _ h; exact h.elim
   | succ m ih =>
     intro c t args rets hv hL
-    obtain ⟨σ, bufs, ks, rfl, -, -, hcl, hK⟩ := hL
+    obtain ⟨σ, bufs, ks, rfl, hcl, hK⟩ := hL
     have hv' := hv
     obtain ⟨fn', hf', -, es', vs, hw, -, -, hkv⟩ := hv'
     rw [find_l5] at hf'
@@ -98,7 +98,7 @@ theorem mainGoalsRR_l5E (hbl : bytecode.length = 2 ^ 23) (hn : NodeRelation byte
       (fun c => B1.Digest.ccBM fs SB (hMonoS s w c) (hKid s w c).es))
     (hq : ∀ rd, q.p5 rd = l5PopsH px ps pv s w) : (hm fs fp iv s w).nc ≠ 0 →
     CompleteAtDTBR fs cert 23 fn_idx% «main_loop4» (hLmain fs fp iv s w)
-      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).a77,
+      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).aCn, (hm fs fp iv s w).a77,
         (hm fs fp iv s w).a117, gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
         (hm fs fp iv s w).a80,
         (hm fs fp iv s w).a117 * gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
@@ -120,7 +120,7 @@ theorem mainGoalsRR_l5E (hbl : bytecode.length = 2 ^ 23) (hn : NodeRelation byte
       (fun _ _ h => h.1.1) _ _ t hT, htot⟩, ?_⟩, l5From_every (fun _ _ h => h.2) _ _ t _ _ hv hT⟩
   rw [hq rd, l5PopsH]
   have hv' : t.Valid coreProgram rd (gen ^ 0 :: [gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409,
-      (hm fs fp iv s w).a77, (hm fs fp iv s w).a117, gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
+      (hm fs fp iv s w).aCn, (hm fs fp iv s w).a77, (hm fs fp iv s w).a117, gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
       (hm fs fp iv s w).a80,
       (hm fs fp iv s w).a117 * gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
       gen ^ ((hm fs fp iv s w).nls + (hm fs fp iv s w).nsd),
@@ -131,8 +131,8 @@ theorem mainGoalsRR_l5E (hbl : bytecode.length = 2 ^ 23) (hn : NodeRelation byte
   exact l5From_popsS (Cr := hP fs fp iv s w 7) (D := hP fs fp iv s w 4) (nk := w.children.length)
     (defer := fun c => (hKid s w c).defer) (da := fun c => (hKid s w c).da)
     (fun _ _ h => h.2) (fun _ _ h => h.2) (fun _ _ h => h.1.2) (by omega) rfl rfl rfl
-    (fun c hc => ⟨(hk c hc).defer_len, ((hk c hc).mem rd hM).2.2.2.2.2.2, ((hk c hc).mem rd hM).2.2.1,
-      ((hk c hc).mem rd hM).2.2.2.1⟩) _ 0 t rets (by omega) hv' hT
+    (fun c hc => ⟨(hk c hc).defer_len, ((hk c hc).mem rd hM).2.2.2.2.2.2.2, ((hk c hc).mem rd hM).2.2.2.1,
+      ((hk c hc).mem rd hM).2.2.2.2.1⟩) _ 0 t rets (by omega) hv' hT
 
 end
 end LeanVM.Guest.B1.Main

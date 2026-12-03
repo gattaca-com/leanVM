@@ -333,7 +333,8 @@ def carry_hints(F, carried, up, own, kc):
 
 def exp_hints(L):
     """The exponent bounds' sub-spines, by function index, the events of its spine (`Memory.spineE`) its call sites'
-    constants are (`constExpS`); a site whose argument no constant of the spine pins is left to `armExpB`."""
+    constants are (`constExpS`), or else their range checks and those checks' constant bounds (`rcExpS`); a site whose
+    argument neither pins is left to `armExpB`."""
     F = carry.functions()
     names = dict(coredata.name_strings(os.path.join(resgen.ROOT, 'Data'))[0])
     keys = coredata.keys(os.path.join(resgen.ROOT, 'Data'))
@@ -348,10 +349,20 @@ def exp_hints(L):
         f = names[k]
         sp = carry.spine(F[f]['body'])
         sub = set()
+        def rc(v, hi):
+            # a range check of `v` and its bound's constant `g^e`, `e < hi`
+            for i, e in enumerate(sp):
+                if e[0] == 'a' and e[1][0] == 'rangeCheck' and e[1][1] == v:
+                    for j, c in enumerate(sp):
+                        if c[0] == 'a' and c[1][0] == 'const' and c[1][1] == e[1][5] and \
+                                pow1(c[1][2]) is not None and pow1(c[1][2]) < min(hi, 2 ** 33):
+                            return [i, j]
+            return []
         for g, args, _ in C.sites(f):
             for p, lo, hi in by.get(g, ()):
                 if p < len(args):
                     sub.update(next(([i] for i, e in enumerate(sp) if e[0] == 'a' and e[1][0] == 'const' and
-                                     e[1][1] == args[p] and pow1(e[1][2]) is not None and lo <= pow1(e[1][2]) < hi), []))
+                                     e[1][1] == args[p] and pow1(e[1][2]) is not None and lo <= pow1(e[1][2]) < hi),
+                                    rc(args[p], hi) if lo == 0 else []))
         out[j] = sub
     return out, by

@@ -14,7 +14,7 @@ public import LeanVM.Guest.Data.NameStrings
 # `main` on an honest run, within its words, with its callees' pops
 
 `mainPredsHP … q`: `mainPredsH`'s predicates within their bounds (`withTotal`), the trees popping `q`'s entries.
-`MainPopsS q`: route S, each of `main_loop0`, `main_loop1` popping `q`'s entries on every valid tree of it. `MainGoalsRR q`: route R, the claim lists' digests, `main_loop2`, `main_loop3`, `da_verify`, the children's loop and `aggregate_claims` complete within their bounds by trees of `mainPredsHP` (`CompleteAtDTBR`). `main_honest_budgetBR`: `main_honest_budgetB`, the callees' trees satisfying `mainPredsHP` on each memory.
+`MainPopsS q`: route S, each of `main_loop0`, `main_loop1`, `child_offsets` popping `q`'s entries on every valid tree of it. `MainGoalsRR q`: route R, the claim lists' digests, `main_loop2`, `main_loop3`, `da_verify`, the children's loop and `aggregate_claims` complete within their bounds by trees of `mainPredsHP` (`CompleteAtDTBR`). `main_honest_budgetBR`: `main_honest_budgetB`, the callees' trees satisfying `mainPredsHP` on each memory.
 -/
 
 namespace LeanVM.Guest.B1.Main
@@ -45,7 +45,7 @@ theorem _root_.LeanVM.Guest.B1.CompleteAtDTBR.withPopsN {fs : FnId → ℕ} {cer
     let ⟨t, ht, hT⟩ := hr rd hl hm
     ⟨t, ht, hT, hp rd hl (memL_append.mp hm).2 t rets ht.1 ht.2.1 hT⟩⟩
 
-/-- **Route S**: every valid tree of `main_loop0`, `main_loop1` at `main`'s arguments, on a memory holding `main`'s words, pops `q`'s entries. -/
+/-- **Route S**: every valid tree of `main_loop0`, `main_loop1`, `child_offsets` at `main`'s arguments, on a memory holding `main`'s words, pops `q`'s entries. -/
 structure MainPopsS (q : MainPops) : Prop where
   l1 : (hm fs fp iv s w).nxd ≠ 0 → ∀ rd, LowDef 20 rd → B1.Main.MemL rd (hLmain fs fp iv s w) →
     ∀ (t : Tree) rets, t.name = fn_idx% «main_loop0» → t.Valid coreProgram rd
@@ -55,6 +55,10 @@ structure MainPopsS (q : MainPops) : Prop where
     ∀ (t : Tree) rets, t.name = fn_idx% «main_loop1» → t.Valid coreProgram rd
       [1, gen ^ (hm fs fp iv s w).nsd, (hm fs fp iv s w).a80, gen ^ (hm fs fp iv s w).nls] rets →
       t.pops coreProgram rd = q.p1 rd
+  co : ∀ rd, LowDef 23 rd → B1.Main.MemL rd (hLmain fs fp iv s w) →
+    ∀ (t : Tree) rets, t.name = fn_idx% «child_offsets» → t.Valid coreProgram rd
+      [(hm fs fp iv s w).aCn, (hm fs fp iv s w).a409, gen ^ (hm fs fp iv s w).nc] rets →
+      t.pops coreProgram rd = q.pco rd
 
 /-- **Route R**: the claim lists' digests, `main_loop2`, `main_loop3`, `da_verify`, the children's loop and
 `aggregate_claims` within their bounds by trees of `p`'s predicates (`MainGoalsTBR`'s fields). -/
@@ -81,7 +85,7 @@ structure MainGoalsRR (SK : FnId → ℕ) (p : MainPredsR) (b : MainBs) : Prop w
       (Returns (hm fs fp iv s w).daR) p.Pd b.Bd
   l5 : (hm fs fp iv s w).nc ≠ 0 →
     CompleteAtDTBR fs cert 23 fn_idx% «main_loop4» (hLmain fs fp iv s w)
-      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).a77,
+      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).aCn, (hm fs fp iv s w).a77,
         (hm fs fp iv s w).a117, gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
         (hm fs fp iv s w).a80,
         (hm fs fp iv s w).a117 * gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),

@@ -58,6 +58,7 @@ structure MainIn where
   a394 : E
   a400 : E
   a406 : E
+  aCn : E
   a409 : E
   a417 : E
   xd : Digest256
@@ -88,9 +89,10 @@ noncomputable def mOrc (m : MainIn) (j : ℕ) : E :=
   else if j = 59 then m.a117 else if j = 61 then m.a119 else if j = 375 then m.aDa
   else if 380 ≤ j ∧ j < 383 then m.daR.getD (j - 380) 0
   else if j = 393 then m.a394 else if j = 394 then m.a400 else if j = 395 then m.a406
-  else if j = 398 then m.a409 else if j = 405 then gen ^ m.pick else if j = 416 then m.a417
-  else if j = 419 then m.leaf
-  else if j = 447 then (digestHalves m.sdg).1 else if j = 448 then (digestHalves m.sdg).2
+  else if j = 396 then m.aCn
+  else if j = 399 then m.a409 else if j = 406 then gen ^ m.pick else if j = 417 then m.a417
+  else if j = 420 then m.leaf
+  else if j = 448 then (digestHalves m.sdg).1 else if j = 449 then (digestHalves m.sdg).2
   else 0
 
 /-- **`main`'s honest valuation.** -/
@@ -133,7 +135,7 @@ structure MVals (rd : Reader) (σ : Val) (m : MainIn) : Prop where
   leaf : m.nc = 0 → ∀ a ∈ atomsIn mLeaf, a.Holds rd σ
   agg : ∀ a ∈ atomsIn mAgg, a.Holds rd σ
   orc : ∀ j ∈ [0, 1, 2, 3, 4, 5, 6, 7, 26, 27, 46, 47, 48, 49, 50, 51, 52, 59, 61, 375, 380,
-    381, 382, 393, 394, 395, 398, 405, 416, 419, 447, 448], σ (.n j) = mOrc m j
+    381, 382, 393, 394, 395, 396, 399, 406, 417, 420, 448, 449], σ (.n j) = mOrc m j
   v40 : σ (.n (val% «main» "lx_slots_g")) = gen ^ (m.nlx + m.nxd)
   v41 : σ (.n (val% «main» "lean_sphincs_slots_g")) = gen ^ (m.nls + m.nsd)
   v42 : σ (.n (val% «main» "n_total_g")) = gen ^ m.total
@@ -155,17 +157,17 @@ structure MVals (rd : Reader) (σ : Val) (m : MainIn) : Prop where
   v421 : σ (.n (val% «main» "child_fresh_size")) = gen ^ (24 * m.nc)
   v427 : σ (.n (val% «main» "child_carried_size")) = gen ^ (24 * m.nc)
   v430 : σ (.n (val% «main» "written~1")) = gen ^ (m.nc + 1)
-  v432 : σ (.n (val% «main» "s55#0")) = gen ^ (m.nrx + m.nrs)
-  g434 : σ (.n (val% «main» "s56#1")) = 1 + gen ^ m.nc
-  g435 : σ (.n (val% «main» "s56#2")) = 1
-  v436 : σ (.n (val% «main» "s57#0")) = m.a409 * gen ^ m.nc
+  v432 : σ (.n (val% «main» "s56#0")) = gen ^ (m.nrx + m.nrs)
+  g434 : σ (.n (val% «main» "s58#1")) = 1 + gen ^ m.nc
+  g435 : σ (.n (val% «main» "s58#2")) = 1
+  v436 : σ (.n (val% «main» "s59#0")) = m.a409 * gen ^ m.nc
   v448 : σ (.n (val% «main» "da")) = m.aDa * gen ^ (2 * m.pick)
-  v451 : σ (.n (val% «main» "s63#1")) = gen ^ m.nc + 1
-  v465 : σ (.n (val% «main» "s63.e.s0#1")) = m.et * word 133823759239872512 0
+  v451 : σ (.n (val% «main» "s65#1")) = gen ^ m.nc + 1
+  v465 : σ (.n (val% «main» "s65.e.s0#1")) = m.et * word 133823759239872512 0
   r476 : σ (.n (val% «main» "own_0~2")) = (digestHalves m.dap).1
   r477 : σ (.n (val% «main» "own_0~3")) = (digestHalves m.dap).2
-  v480 : σ (.n (val% «main» "s66#0")) = 1
-  v484 : σ (.n (val% «main» "s67#0")) = gen
+  v480 : σ (.n (val% «main» "s68#0")) = 1
+  v484 : σ (.n (val% «main» "s69#0")) = gen
   tags : lxTagsV.map σ = lxTagWords
 
 /-! ## Helpers -/
@@ -238,7 +240,7 @@ theorem goodS_defs {rd : Reader} {S : List Atom} {w : ℕ → E} {σ : Val} {s :
 
 /-- The oracle's values, as `MVals.orc` lists them. -/
 def mOrcIdx : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 26, 27, 46, 47, 48, 49, 50, 51, 52, 59, 61, 375,
-  380, 381, 382, 393, 394, 395, 398, 405, 416, 419, 447, 448]
+  380, 381, 382, 393, 394, 395, 396, 399, 406, 417, 420, 448, 449]
 
 set_option maxRecDepth 100000 in
 theorem mOrcIdx_defs : ∀ j ∈ mOrcIdx, ∃ s ∈ mOrcStmts, V.n j ∈ defsOf s := by decide +kernel

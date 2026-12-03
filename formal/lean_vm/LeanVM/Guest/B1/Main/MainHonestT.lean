@@ -40,7 +40,7 @@ structure MainPreds where
 /-- **The predicates on `main`'s callees' trees**, aligned with `mKids`. -/
 def mTs (m : MainIn) (p : MainPreds) : List (Tree → Prop) :=
   [p.Px, p.Ps, fun _ => True, fun _ => True, fun _ => True, fun _ => True] ++
-    (if m.nd = 1 then [p.Pd] else []) ++ [p.T5] ++
+    (if m.nd = 1 then [p.Pd] else []) ++ [fun _ => True, p.T5] ++
     (if m.nc = 0 then [] else [p.Pa]) ++ [fun _ => True]
 
 variable {fp : ℕ} {iv : Digest256} {s : NodeStatement} {w : NodeWitness} {bytecode : List K}

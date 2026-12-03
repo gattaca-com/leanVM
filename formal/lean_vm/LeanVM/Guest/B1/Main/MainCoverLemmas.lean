@@ -157,12 +157,12 @@ variable (fs : FnId → ℕ) (fp : ℕ)
 /-- `main`'s buffer `i`'s first word. -/
 abbrev hPos (i : ℕ) : ℕ := (mPos (hData iv s w) (fp + fs fn_idx% «main»)).getD i 0
 
-theorem hOwn_length : (hOwn iv s w).length = 10 := rfl
+theorem hOwn_length : (hOwn iv s w).length = 11 := rfl
 
-theorem hOwn_mem {i : ℕ} (hi : i < 10) :
+theorem hOwn_mem {i : ℕ} (hi : i < 11) :
     (hPos iv s w fs fp i, (hOwn iv s w).getD i []) ∈ hLmain fs fp iv s w := by
   refine List.mem_append_left _ ?_
-  have hb : (bases (fp + fs fn_idx% «main») (mSizes (hData iv s w))).length = 10 := by
+  have hb : (bases (fp + fs fn_idx% «main») (mSizes (hData iv s w))).length = 11 := by
     rw [length_bases]; rfl
   rw [bufL, List.mem_iff_getElem]
   refine ⟨i, by rw [List.length_zip, hb, hOwn_length]; omega, ?_⟩
@@ -173,11 +173,11 @@ theorem hOwn_mem {i : ℕ} (hi : i < 10) :
 
 variable {iv s w fs fp}
 
-theorem hOwn_reads {rd : Reader} (h : MemL rd (hLmain fs fp iv s w)) {i : ℕ} (hi : i < 10) :
+theorem hOwn_reads {rd : Reader} (h : MemL rd (hLmain fs fp iv s w)) {i : ℕ} (hi : i < 11) :
     ReadsAt rd (gen ^ hPos iv s w fs fp i) ((hOwn iv s w).getD i []) :=
   reads_of_memL h (hOwn_mem iv s w fs fp hi)
 
-theorem hOwn_region {i k : ℕ} (hi : i < 10) (hk : k < ((hOwn iv s w).getD i []).length) :
+theorem hOwn_region {i k : ℕ} (hi : i < 11) (hk : k < ((hOwn iv s w).getD i []).length) :
     RegionL (hLmain fs fp iv s w) (hPos iv s w fs fp i + k) :=
   regionL_of_mem (hOwn_mem iv s w fs fp hi) hk
 

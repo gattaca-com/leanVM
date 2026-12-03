@@ -21,6 +21,7 @@ public import LeanVM.Guest.Count.Static
 public import LeanVM.Guest.B1.Da.DvShape
 public import LeanVM.Guest.GuestConst
 public import LeanVM.Guest.B1.Main.MainGoalsClT
+public import LeanVM.Guest.B1.Main.ChildOffsetsAt
 -- Private: `guest_const%` inserts literals, so importers need not see the guest's source.
 import LeanVM.Guest.Data.Consts
 import LeanVM.Guest.ValRef
@@ -356,6 +357,9 @@ noncomputable def mainCounts (op : Opcode) :
   aggC := kcAggC op
   aggD := kcAggD op
   agg := kcAgg_le op
+  coC := B2C.ωArm B2C.xmssArmC op fn_idx% «child_offsets»
+  coD := kcCoL op
+  co := fun _ _ _ _ _ hn hv hb hN hn' => (B1.Main.co_weight_le (kcCoL_loop op) hn hv hb hN hn').trans_eq (by ring)
   clA := kcClA op
   clS := kcClS op
   cl := fun _ _ _ _ n _ hv hb hT hn =>

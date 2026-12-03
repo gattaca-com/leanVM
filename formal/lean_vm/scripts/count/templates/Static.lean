@@ -16,8 +16,8 @@ public import LeanVM.Guest.Memory.LoopPre
 # `main`'s static callees' counts and words
 
 From the certificates counting each opcode's instructions (`Memory/GuestCnt`): constants for
-`exponent_tables` and `statement_digest`, per iteration for the loops `main_loop0`..`main_loop3` from
-`g^a` to `g^e`
+`exponent_tables` and `statement_digest`, per iteration for the loops `main_loop0`..`main_loop3` and
+`child_offsets_loop0` from `g^a` to `g^e`
 (`e - a` iterations, `LoopWeightLe`), and affine in `n` for `aggregate_claims` on `g^n`
 (`kcAgg_le`). From the certificates counting words (`Memory/GuestWords`), at `B2C.fs`: the
 constants' `TotalLe` and the loops' runs, words per iteration and the run's one phantom frame

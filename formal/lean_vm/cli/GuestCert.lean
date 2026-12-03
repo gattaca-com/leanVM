@@ -953,7 +953,7 @@ def loopsOf (body : List Core.Stmt) : List String :=
 
 /-- The tagged tuples of frame cells each function assumes in the semantic relations
 (`Glob.sem`, `WalkTags.lean`): the exponent table (tag `0`) at `verify_sub`'s argument 4 and at
-`__loop4_main`'s argument 14, which passes it on; the windows of `opening_queries`' inline walk,
+`__loop4_main`'s argument 15, which passes it on; the windows of `opening_queries`' inline walk,
 keyed by its path depth `pd` (`oqTag`): deeper, on its window pointers and iteration count
 (arguments 5 and 7, `WinWalkP` from `1`), at level 0 on those and `odd_g` (argument 8,
 `OqStartP` for both `odd`'s, and `tagOdd` on `odd_g`), and at its loop's `[t, x, N]` (arguments 3,
@@ -964,7 +964,7 @@ pointers (argument 5, `lqTag`), which it hands `opening_queries` with its iterat
 def semTab (P : List Core.Fn) : Std.HashMap String (List (ℕ × List ℕ)) := Id.run do
   let mut m : Std.HashMap String (List (ℕ × List ℕ)) := {}
   m := m.insert "verify_sub" [(0, [6])]
-  m := m.insert "__loop4_main" [(0, [16])]
+  m := m.insert "__loop4_main" [(0, [17])]
   for cf in P do
     let name := fnName cf.id
     if let some (base, pd) := oqParams name then

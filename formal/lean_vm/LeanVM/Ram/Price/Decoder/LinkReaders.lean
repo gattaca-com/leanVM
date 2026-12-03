@@ -133,7 +133,7 @@ slot once. -/
 theorem kidClaims_kidsR_le {κ : ℕ} (T : CellTabs) (W : Fast.WhirTabs) (d : Dict)
     (L : MemoryImage κ) (dl₀ : K → Option ℕ) (tx ts : Array ℕ × Array ℕ)
     (hx : Fast.Ascends tx.1) (hs : Fast.Ascends ts.1) (wc : ℕ → ℕ)
-    (hwc : ∀ j, gLogR d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex j)) = wc j) :
+    (hwc : ∀ j, gLogR d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex j)) = wc j) :
     ∀ n c, (∀ j, c ≤ j → j < c + n → wc j ≤ wc (j + 1)) →
       kidClaims (kidsR T W d L dl₀ tx ts n c) + Fast.lowerBound tx.1 (wc c) 0 tx.1.size +
           Fast.lowerBound ts.1 (wc c) 0 ts.1.size ≤
@@ -157,7 +157,7 @@ theorem kidClaims_kidsR_le {κ : ℕ} (T : CellTabs) (W : Fast.WhirTabs) (d : Di
 theorem kidClaims_le_size {κ : ℕ} (T : CellTabs) (W : Fast.WhirTabs) (d : Dict)
     (L : MemoryImage κ) (dl₀ : K → Option ℕ) (tx ts : Array ℕ × Array ℕ)
     (hx : Fast.Ascends tx.1) (hs : Fast.Ascends ts.1) (wc : ℕ → ℕ)
-    (hwc : ∀ j, gLogR d dl₀ (wordR d L ((mw T d L 398).limb 0 * addressOfIndex j)) = wc j)
+    (hwc : ∀ j, gLogR d dl₀ (wordR d L ((mw T d L 399).limb 0 * addressOfIndex j)) = wc j)
     (n c : ℕ) (hm : ∀ j, c ≤ j → j < c + n → wc j ≤ wc (j + 1)) :
     kidClaims (kidsR T W d L dl₀ tx ts n c) ≤ tx.1.size + ts.1.size := by
   have h := kidClaims_kidsR_le T W d L dl₀ tx ts hx hs wc hwc n c hm

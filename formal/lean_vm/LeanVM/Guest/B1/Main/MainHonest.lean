@@ -133,6 +133,7 @@ def hOwn : List (List E) :=
     w.children.flatMap (fun c => digestCells (statementDigest iv c.statement)),
     w.children.flatMap (fun c => BytecodeClaim.toWords c.freshClaim),
     w.children.flatMap (fun c => c.statement.deferredClaim.toWords),
+    w.children.flatMap (fun c => [gen ^ c.statement.claims.xmss.length, gen ^ c.statement.claims.sphincs.length]),
     (List.range (w.children.length + 1)).map (fun c => gen ^ hW s w c),
     s.deferredClaim.toWords]
 

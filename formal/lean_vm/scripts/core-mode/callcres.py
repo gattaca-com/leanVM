@@ -794,6 +794,14 @@ def val_exp(body, v, lo, hi):
     return const_exp(v, lo, hi, spine_atoms(body)) or arm_exp(v, lo, hi, body)
 
 
+def rc_exp(body, v, lo, hi):
+    """`CoreMode.rcExpS` over the spine: `lo = 0` and `v` range checked against a constant `g^e`, `e < hi`."""
+    sp = spine_atoms(body)
+    return lo == 0 and any(a[0] == 'rangeCheck' and a[1] == v and
+                           any(c[0] == 'const' and c[1] == a[5] and pow1(c[2]) is not None and
+                               pow1(c[2]) < min(hi, 2 ** 33) for c in sp) for a in sp)
+
+
 def param_exp(L, k, params, v, lo, hi):
     """`CoreMode.paramExpB`: `v` is a parameter of `k` whose own carried bound in `L` is within `lo, hi`."""
     return any(g == k and p < len(params) and params[p] == v and lo <= lo2 and hi2 <= hi for g, p, lo2, hi2 in L)
@@ -801,7 +809,7 @@ def param_exp(L, k, params, v, lo, hi):
 
 def carry_misses(L):
     """`CoreMode.carryExpB` over the whole program: the call sites of a listed `(callee, parameter, lo, hi)` whose argument
-    its caller neither pins so nor carries so from its own parameter."""
+    its caller neither pins so (a constant, a range check) nor carries so from its own parameter."""
     out = []
     for k, (params, body) in sorted(I.CORE.items()):
         for s in I.stmts(body):
@@ -810,6 +818,7 @@ def carry_misses(L):
             for f, args in sites:
                 for g, p, lo, hi in L:
                     if g == f and not (p < len(args) and (val_exp(body, args[p], lo, hi) or
+                                                           rc_exp(body, args[p], lo, hi) or
                                                            param_exp(L, k, params, args[p], lo, hi))):
                         out.append((k, f, p))
     return out

@@ -328,7 +328,7 @@ def mainWords (Bvf : ℕ → ℕ → ℕ) : End.Linear where
     fs fn_idx% «main_loop0» + fs fn_idx% «main_loop1» +
     fs fn_idx% «main_loop2» + fs fn_idx% «main_loop3» + (l5A0 fs + fs fn_idx% «main_loop4») + (agA0 fs SB + fs
         fn_idx% «aggregate_claims») + SB fn_idx% «statement_digest» +
-    fs fn_idx% «statement_digest»
+    fs fn_idx% «statement_digest» + fs fn_idx% «child_offsets_loop0» + fs fn_idx% «child_offsets»
   declared := clS fs SK
   coverage := 5 + iterK fs SK fn_idx% «main_loop0» + iterK fs SK fn_idx% «main_loop1»
   rawXmss := iterK fs SK fn_idx% «main_loop2»
@@ -336,12 +336,12 @@ def mainWords (Bvf : ℕ → ℕ → ℕ) : End.Linear where
   rawDa := dvC fs SB + fs fn_idx% «da_verify»
   rawDaRows := dvS fs SK
   rawDaPad := dvP fs SB SK
-  children := 53 + l5A1 fs SB + agA1 fs SK
+  children := 55 + l5A1 fs SB + agA1 fs SK + iterK fs SK fn_idx% «child_offsets_loop0»
   childClaims := l5A2 fs
   childShape := Bvf
 
 theorem mSizes_sum (iv : Digest256) (s : NodeStatement) (w : NodeWitness) :
-    (mSizes (hData iv s w)).sum = 5 * Coverage.planSlots s w + 53 * w.children.length + 283 := by
+    (mSizes (hData iv s w)).sum = 5 * Coverage.planSlots s w + 55 * w.children.length + 283 := by
   rw [coverage_eq]
   simp only [mSizes, MainData.T, MainData.X, MainData.Y, hData, List.sum_cons,
     List.sum_nil, List.length_append]
@@ -356,7 +356,7 @@ theorem kidsBoundL_mKids (htk : ∀ f, fs (tailKey f) ≤ fs f) (m : MainIn) (L 
       m.nsd * iterK fs SK fn_idx% «main_loop1» + fs fn_idx% «main_loop1» + m.nrx * iterK fs SK
           fn_idx% «main_loop2» + fs fn_idx% «main_loop2» +
       m.nrs * iterK fs SK fn_idx% «main_loop3» + fs fn_idx% «main_loop3» +
-      (if m.nd = 1 then b.Bd + fs fn_idx% «da_verify» else 0) +
+      (if m.nd = 1 then b.Bd + fs fn_idx% «da_verify» else 0) + coBnd fs SK m.nc +
       (if m.nc = 0 then fs fn_idx% «main_loop4» else b.B5 + fs fn_idx% «main_loop4» + b.Ba + fs
           fn_idx% «aggregate_claims») +
       SB fn_idx% «statement_digest» + fs fn_idx% «statement_digest» := by
@@ -415,7 +415,9 @@ theorem Bmain_le (Bvf : ℕ → ℕ → ℕ) (htk : ∀ f, fs (tailKey f) ≤ fs
   have e11 : (mainBsH fs SB SK (childBv Bvf w) s w).B5 = l5B fs SB
       (fun c => B1.Digest.ccBM fs SB (hMonoX s w c) (hKid s w c).ex)
       (fun c => B1.Digest.ccBM fs SB (hMonoS s w c) (hKid s w c).es) (childBv Bvf w) w := rfl
-  rw [e1, e2, e3, e4, e7, e8, e9, e10, e11] at hK
+  have e12 : coBnd fs SK (hm fs 0 iv s w).nc = (End.work s w).children * iterK fs SK fn_idx% «child_offsets_loop0» +
+      fs fn_idx% «child_offsets_loop0» + fs fn_idx% «child_offsets» := rfl
+  rw [e1, e2, e3, e4, e7, e8, e9, e10, e11, e12] at hK
   rw [hcov'] at c1 c2 ⊢
   rw [e6]
   simp only [End.Linear.eval, mainWords, l5A0]
@@ -439,13 +441,14 @@ theorem Bmain_le (Bvf : ℕ → ℕ → ℕ) (htk : ∀ f, fs (tailKey f) ≤ fs
   have r8 : (dvC fs SB + fs fn_idx% «da_verify») * (End.work s w).rawDa =
       (End.work s w).rawDa * dvC fs SB + (End.work s w).rawDa * fs fn_idx% «da_verify» := by ring
   have erd : (End.work s w).rawDa = (hm fs 0 iv s w).nd := rfl
-  have r7 : (53 + l5A1 fs SB + agA1 fs SK) * (End.work s w).children =
-      53 * (End.work s w).children + (End.work s w).children * l5A1 fs SB +
-        agA1 fs SK * (End.work s w).children := by ring
+  have r7 : (55 + l5A1 fs SB + agA1 fs SK + iterK fs SK fn_idx% «child_offsets_loop0») * (End.work s w).children =
+      55 * (End.work s w).children + (End.work s w).children * l5A1 fs SB +
+        agA1 fs SK * (End.work s w).children +
+          (End.work s w).children * iterK fs SK fn_idx% «child_offsets_loop0» := by ring
   by_cases hnc : w.children.length = 0
   · have hnc' : (hm fs 0 iv s w).nc = 0 := hnc
     rw [e6] at hnc
-    simp only [hnc', ↓reduceIte] at hK
+    simp only [hnc', ↓reduceIte, hnc, Nat.zero_mul, Nat.zero_add] at hK
     rw [hnc]
     simp only [Nat.mul_zero, Nat.add_zero]
     split_ifs at hK with hnd

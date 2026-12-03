@@ -17,7 +17,7 @@ public import LeanVM.Guest.Data.NameStrings
 
 `MainData`: what `main`'s oracle supplies besides pointers. At `fp`, `main` allocates from
 `b0 = fp + fs fn_idx% «main»` the two claim tables, the coverage table, the byte table, the DA digests, the
-children's digests, fresh and carried claims, the running counts and the deferred claim
+children's digests, fresh and carried claims, the children's counts, their offsets and the deferred claim
 (`mSizes`); its first callee, `exponent_tables`, sits after them, its table
 after its frame. `MainData.toIn` is the oracle with those pointers. `mKids`: `main`'s other callees
 in call order, each reading `main`'s words `Lin`, the conditional blocks' only when they run.
@@ -60,7 +60,7 @@ def MainData.T : ℕ := d.X + d.Y
 
 /-- `main`'s `HeapBuf` sizes, in allocation order. -/
 def mSizes : List ℕ :=
-  [4 * d.X, 4 * d.Y, d.T, 256, 2 * (d.nc + 1), 2 * d.nc, 24 * d.nc, 24 * d.nc, d.nc + 1, 24]
+  [4 * d.X, 4 * d.Y, d.T, 256, 2 * (d.nc + 1), 2 * d.nc, 24 * d.nc, 24 * d.nc, 2 * d.nc, d.nc + 1, 24]
 
 /-- The buffers' first words from `b0`. -/
 def mPos (b0 : ℕ) : List ℕ := Memory.bases b0 (mSizes d)
@@ -77,8 +77,8 @@ def MainData.toIn (fs : FnId → ℕ) (fp : ℕ) : MainIn :=
     a77 := gen ^ p.getD 0 0, a80 := gen ^ p.getD 1 0, a117 := gen ^ p.getD 2 0,
     a119 := gen ^ p.getD 3 0, aDa := gen ^ p.getD 4 0,
     a394 := gen ^ p.getD 5 0, a400 := gen ^ p.getD 6 0, a406 := gen ^ p.getD 7 0,
-    a409 := gen ^ p.getD 8 0, a417 := gen ^ p.getD 9 0, xd := d.xd, sd := d.sd,
-    sdg := d.sdg, daR := d.daR, dap := d.dap, leaf := d.leaf }
+    aCn := gen ^ p.getD 8 0, a409 := gen ^ p.getD 9 0, a417 := gen ^ p.getD 10 0, xd := d.xd,
+    sd := d.sd, sdg := d.sdg, daR := d.daR, dap := d.dap, leaf := d.leaf }
 
 /-- `exponent_tables`' table, placed. -/
 def etL (fs : FnId → ℕ) (fp : ℕ) : B1.Main.Layout := [(etB fs (mK0 d fs fp), expTabAllWords)]
@@ -101,8 +101,9 @@ def mKids (m : MainIn) (Lin : B1.Main.Layout) : List Kid :=
         gen ^ m.nrx,
       m.a80, m.a119], Lin, Returns []⟩] ++
   (if m.nd = 1 then [⟨fn_idx% «da_verify», true, [m.a119], Lin, Returns m.daR⟩] else []) ++
-  [⟨fn_idx% «main_loop4», decide (m.nc ≠ 0), [one, gen ^ m.nc, m.a409, m.a77, m.a117, gen ^ X, m.a80,
-    m.a117 * gen ^ X, gen ^ Y, m.a406, m.aDa, (digestHalves m.iv).1, (digestHalves m.iv).2,
+  [⟨fn_idx% «child_offsets», true, [m.aCn, m.a409, gen ^ m.nc], Lin, Returns []⟩,
+    ⟨fn_idx% «main_loop4», decide (m.nc ≠ 0), [one, gen ^ m.nc, m.a409, m.aCn, m.a77, m.a117,
+    gen ^ X, m.a80, m.a117 * gen ^ X, gen ^ Y, m.a406, m.aDa, (digestHalves m.iv).1, (digestHalves m.iv).2,
     m.a394, m.et, m.a400], Lin, Returns []⟩] ++
   (if m.nc = 0 then [] else
     [⟨fn_idx% «aggregate_claims», true, [gen ^ m.nc, m.a394, m.a400, m.a406, m.a417,

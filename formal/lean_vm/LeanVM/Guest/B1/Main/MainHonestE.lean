@@ -39,7 +39,8 @@ def MainPredsR.withExact (p : MainPredsR) : MainPredsR :=
   ⟨fun rd t => p.Px rd t ∧ t.Every (ExactAt coreProgram rd), fun rd t => p.Ps rd t ∧ t.Every (ExactAt coreProgram rd),
     fun rd t => p.P0 rd t ∧ t.Every (ExactAt coreProgram rd), fun rd t => p.P1 rd t ∧ t.Every (ExactAt coreProgram rd),
     fun rd t => p.P2 rd t ∧ t.Every (ExactAt coreProgram rd), fun rd t => p.P3 rd t ∧ t.Every (ExactAt coreProgram rd),
-    fun rd t => p.Pd rd t ∧ t.Every (ExactAt coreProgram rd), fun rd t => p.P5 rd t ∧ t.Every (ExactAt coreProgram rd),
+    fun rd t => p.Pd rd t ∧ t.Every (ExactAt coreProgram rd), fun rd t => p.Pco rd t ∧ t.Every (ExactAt coreProgram rd),
+    fun rd t => p.P5 rd t ∧ t.Every (ExactAt coreProgram rd),
     fun rd t => p.Pa rd t ∧ t.Every (ExactAt coreProgram rd),
     fun rd t => p.Pst rd t ∧ t.Every (ExactAt coreProgram rd)⟩
 
@@ -110,7 +111,7 @@ structure MainGoalsRE (SK : FnId → ℕ) (p : MainPredsR) (b : MainBs) : Prop w
       p.withExact.P3 ((hm fs fp iv s w).nrs * iterK fs SK fn_idx% «main_loop3» + fs fn_idx% «main_loop3»)
   l5 : (hm fs fp iv s w).nc ≠ 0 →
     CompleteAtDTBR fs cert 23 fn_idx% «main_loop4» (hLmain fs fp iv s w)
-      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).a77,
+      [1, gen ^ (hm fs fp iv s w).nc, (hm fs fp iv s w).a409, (hm fs fp iv s w).aCn, (hm fs fp iv s w).a77,
         (hm fs fp iv s w).a117, gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
         (hm fs fp iv s w).a80,
         (hm fs fp iv s w).a117 * gen ^ ((hm fs fp iv s w).nlx + (hm fs fp iv s w).nxd),
@@ -156,7 +157,10 @@ theorem mainGoalsTBR_honestE {SB SK : FnId → ℕ} {Pvs : ℕ → Tree → Prop
       (everyAll_exact main_loop0_exactFree).everyOn).mono le_rfl fun _ _ h => ⟨h.1.2, h.2⟩,
     fun hn => (((hg.l2 hn).toR.withPopsN fun rd hl hL t rets htn hv _ => hPS.l2 hn rd hl hL t rets htn hv).andEvery
       (everyAll_exact main_loop1_exactFree).everyOn).mono le_rfl fun _ _ h => ⟨h.1.2, h.2⟩,
-    hR.l3, hR.l4, hR.dv, hR.l5, hR.ag,
+    hR.l3, hR.l4, hR.dv,
+    ((hg.co.toR.withPopsN fun rd hl hL t rets htn hv _ => hPS.co rd hl hL t rets htn hv).andEvery
+      (everyAll_exact child_offsets_exactFree).everyOn).mono le_rfl fun _ _ h => ⟨h.1.2, h.2⟩,
+    hR.l5, hR.ag,
     (hg.st.toR.andEvery (everyAll_exact statement_digest_exactFree).everyOn).mono le_rfl
       fun _ _ h => ⟨trivial, h.2⟩⟩
 

@@ -51,7 +51,8 @@ theorem mainCompletePE_deployed (hE : MainExactHyp) :
   mainComplete_budgetPE B2C.fs B2C.cert B2C.cnt (Pvs := deployedVsT) (Q := mainPopsD)
     (B2C.ωArm B2C.xmssArmC) B2C.jtSets Count.mainCounts (B2C.two_le_fs _)
     B1.Sig.verify_lean_xmss_complete_holds B1.Sig.sphincs_complete Count.mainStatics
-    (fun _ _ _ _ hl _ => ⟨B1.Main.mainPopsS_l1 hl fun _ => rfl, B1.Main.mainPopsS_l2 hl fun _ => rfl⟩)
+    (fun _ _ _ _ hl _ => ⟨B1.Main.mainPopsS_l1 hl fun _ => rfl, B1.Main.mainPopsS_l2 hl fun _ => rfl,
+      B1.Main.mainPopsS_co hl fun _ => rfl⟩)
     (fun _ _ _ hr hl hok =>
       { clx := B1.Main.mainGoalClXR hl Count.mainStatics fun _ => rfl
         cls := B1.Main.mainGoalClSR hl Count.mainStatics fun _ => rfl
@@ -65,7 +66,7 @@ theorem mainCompletePE_deployed (hE : MainExactHyp) :
       ⟨B1.Main.mainSegs_cx (fun _ => rfl) rd, B1.Main.mainSegs_cs (fun _ => rfl) rd,
         B1.Main.mainSegs_d0 (fun _ => rfl) rd, B1.Main.mainSegs_d1 (fun _ => rfl) rd,
         B1.Main.mainSegs_r2 hr hl (fun _ => rfl) rd, B1.Main.mainSegs_r3 hr hl (fun _ => rfl) rd,
-        B1.Main.mainSegs_da hr (fun _ => rfl) rd, B1.Main.mainSegs_kids hl (fun _ => rfl) rd,
+        B1.Main.mainSegs_da hr (fun _ => rfl) rd, B1.Main.mainSegs_kids hl (fun _ => rfl) (fun _ => rfl) rd,
         B1.Main.mainSegs_agg (fun _ => rfl) rd⟩)
     (B2C.cnt_le_weight_arm B2C.xmssArmC B2C.xmssArmC_spec) l5C ccS vsCnt
     fun _ _ _ _ hl op _ _ _ _ _ hv hb hT =>
@@ -79,7 +80,7 @@ def MainExactHypL5 : Prop :=
     (B1.Main.hm B2C.fs 0 iv s w).nc ≠ 0 →
     B1.CompleteAtDTBR B2C.fs B2C.cert 23 fn_idx% «main_loop4» (B1.Main.hLmain B2C.fs 0 iv s w)
       [1, gen ^ (B1.Main.hm B2C.fs 0 iv s w).nc, (B1.Main.hm B2C.fs 0 iv s w).a409,
-        (B1.Main.hm B2C.fs 0 iv s w).a77, (B1.Main.hm B2C.fs 0 iv s w).a117,
+        (B1.Main.hm B2C.fs 0 iv s w).aCn, (B1.Main.hm B2C.fs 0 iv s w).a77, (B1.Main.hm B2C.fs 0 iv s w).a117,
         gen ^ ((B1.Main.hm B2C.fs 0 iv s w).nlx + (B1.Main.hm B2C.fs 0 iv s w).nxd),
         (B1.Main.hm B2C.fs 0 iv s w).a80,
         (B1.Main.hm B2C.fs 0 iv s w).a117 *

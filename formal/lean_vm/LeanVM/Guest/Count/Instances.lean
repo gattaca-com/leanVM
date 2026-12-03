@@ -50,6 +50,7 @@ theorem mainStaticsMain : B1.Main.MainStaticsMain B2C.fs wSB wSK where
   l3 := iterK_totalLeOn (j := idx% main_loop2) (by decide +kernel)
   l4 := iterK_totalLeOn (j := idx% main_loop3) (by decide +kernel)
   st := wSB_totalLe (j := wIdx fn_idx% «statement_digest») (by decide +kernel)
+  co := B1.Main.co_totalLeOn (B2C.fs_tailKey_le _) (iterK_totalLeOn (j := idx% child_offsets_loop0) (by decide +kernel))
 
 /-- The tree over the blob roots, `da_levels__L32_L5`, checked. -/
 theorem dlTop_ok : wOkB (wIdx B1.Da.dlTop) B1.Da.dlTop = true := by

@@ -45,7 +45,7 @@ variable {ω fs : FnId → ℕ}
 /-- **The instruction budget** at `ω`: `mainCount`'s terms, linearly in the work, the children's
 loop's at `l5Lin c5 s5 v5`. -/
 def mainInstrs (H : MainCounts ω fs) (c5 s5 : ℕ) (v5 : ℕ → ℕ → ℕ) (jt : ℕ) : Linear where
-  base := ω fn_idx% «main» + H.kExp + H.kSd + jt + 2 * H.clA
+  base := ω fn_idx% «main» + H.kExp + H.kSd + jt + 2 * H.clA + H.coC
   declared := H.clS
   coverage := H.kL1 + H.kL2
   rawXmss := H.kL3
@@ -53,7 +53,7 @@ def mainInstrs (H : MainCounts ω fs) (c5 s5 : ℕ) (v5 : ℕ → ℕ → ℕ) (
   rawDa := H.dvA
   rawDaRows := H.dvR
   rawDaPad := H.dvP
-  children := c5 + H.aggC + H.aggD
+  children := c5 + H.aggC + H.aggD + H.coD
   childClaims := s5
   childShape := v5
 
@@ -113,6 +113,9 @@ theorem mainCount_le (H : MainCounts ω fs) (c5 s5 : ℕ) (v5 : ℕ → ℕ → 
       rw [e5]
       unfold l5Lin
       omega
+  have eco : (c5 + H.aggC + H.aggD + H.coD) * (work s w).children =
+      (c5 + H.aggC + H.aggD) * (work s w).children + H.coD * (work s w).children := by ring
+  have hco : H.coD * (hm fs 0 iv s w).nc = H.coD * (work s w).children := by rw [e5]
   have ecov : (H.kL1 + H.kL2) * (work s w).coverage =
       H.kL1 * (work s w).coverage + H.kL2 * (work s w).coverage := by ring
   omega

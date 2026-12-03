@@ -20,10 +20,11 @@ public import LeanVM.Guest.Data.NameStrings
 
 `valExpB_sound`: on a returning path whose events hold, a value `valExpB` names is `g^e`, `lo ≤ e < hi`: a constant
 of the spine (`spineE_sub`), or a copy of one on the spine of the arm the top-level `match` takes (`walkArms_arm`).
+`rcExpS_sound`: a value the spine range checks against a constant is below it, on a memory of at most `2^32` words.
 `expCQ_all`: where every function's call sites carry the listed bounds (`carryExpB`) and no listed callee is `main`,
 every honest instance of a listed callee has its parameter's word `g^e`, `lo ≤ e < hi` (`insts_all`: the caller's
-path returns, its argument is pinned there or is a parameter whose bound the caller's instance has, and the callee's
-parameter is that argument's word); at the registry of
+path returns, its argument is pinned or range checked there or is a parameter whose bound the caller's instance has,
+and the callee's parameter is that argument's word); at the registry of
 every function's carried bounds (`FnReg.expCarry`, its whole-program check `Res.expCarry_all`), `expCarryQ_all`, and
 the exponent facts they give (`expOk_of_carry`).
 -/
@@ -114,6 +115,46 @@ theorem valExpB_sound {body : List Stmt} {v : V} {lo hi : ℕ} {es : List Ev} {v
     rwa [hw] at this
   · exact armExpB_sound hw hh h
 
+/-- **A value a spine range checks against a constant `g^e`, `e < hi`** (`rcExpS`) is `g^e'`, `e' ≤ e`, on a memory of
+at most `2^32` words whose spine events hold (`tb_rc_sound'`). -/
+theorem rcExpS_sound {μ : ℕ} (hμ : μ ≤ 32) (Lm : MemoryImage μ) {sp : List Ev}
+    (hh : ∀ e ∈ sp, e.Holds Lm.read σ) {v : V} {lo hi : ℕ} (h : CoreMode.rcExpS v lo hi sp = true) :
+    ∃ e, lo ≤ e ∧ e < hi ∧ σ v = ofK (addressOfIndex e) := by
+  unfold CoreMode.rcExpS at h
+  rw [Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨rfl, h⟩ := h
+  obtain ⟨y, hy, hr⟩ := List.any_eq_true.mp h
+  rcases y with ⟨a⟩ | _ | _ | _
+  all_goals try (simp [CoreMode.rcAt] at hr; done)
+  cases a
+  all_goals try (simp [CoreMode.rcAt] at hr; done)
+  rename_i x y t1 t2 k
+  simp only [CoreMode.rcAt, Option.any_some, Bool.and_eq_true] at hr
+  obtain ⟨hx, hc⟩ := hr
+  have hxv : x = v := by simp only [Res.veq, Bool.and_eq_true, decide_eq_true_eq] at hx; exact hx.2
+  subst hxv
+  unfold CoreMode.rcConstS at hc
+  obtain ⟨z, hz, hcz⟩ := List.any_eq_true.mp hc
+  rcases z with ⟨b⟩ | _ | _ | _
+  all_goals try (simp at hcz; done)
+  cases b
+  all_goals try (simp at hcz; done)
+  rename_i d w
+  simp only [Bool.and_eq_true] at hcz
+  obtain ⟨hd, he⟩ := hcz
+  have hdk : d = k := by simp only [Res.veq, Bool.and_eq_true, decide_eq_true_eq] at hd; exact hd.2
+  subst hdk
+  cases hp : Res.powOf1 w with
+  | none => rw [hp] at he; simp at he
+  | some e =>
+    rw [hp] at he
+    simp only [Option.any_some, Bool.and_eq_true, Nat.blt_eq] at he
+    have hw : σ d = w := hh _ hz
+    obtain ⟨h1, h2, h3⟩ := hh _ hy
+    obtain ⟨e', he', hσ⟩ := B1.Tables.tb_rc_sound' hμ Lm (K := e + 1) (by omega) (by omega)
+      (by rw [hw, powOf1_sound hp, Nat.add_sub_cancel]) h1 h2 h3
+    exact ⟨e', Nat.zero_le _, by omega, by rw [hσ, Value.gen_pow_eq_ofK]⟩
+
 end
 
 /-- **What a listed callee's honest instance gets**: each listed parameter's word `g^e`, `lo ≤ e < hi`. -/
@@ -128,7 +169,8 @@ variable {r : Ref}
 /-- **`ExpCQ` passes down a call**: the caller's call site carries the bound (`carryExpB`), its argument pinned on its
 returning path (`valExpB_sound`) or a parameter of the caller's, bounded by the caller's `ExpCQ`, the callee's parameter
 that argument's word. -/
-theorem expCQ_step {L : List (FnId × ℕ × ℕ × ℕ)} (hall : ∀ fn ∈ coreProgram, CoreMode.carryExpB L fn = true) :
+theorem expCQ_step (hr : r.Ok) {L : List (FnId × ℕ × ℕ × ℕ)}
+    (hall : ∀ fn ∈ coreProgram, CoreMode.carryExpB L fn = true) :
     Res.KidStep coreProgram r.img.read B2C.H (honestInsts coreProgram B2C.fs B2C.H r.hdr r.T) (ExpCQ L) := by
   intro I hI fI σI bufsI kidsI hIt fnI hfI es vs hw hh i c J hci hJS hk _ _ hname hval hph hQ
     cc hcc σ bufs kids hJt fn hf v hv
@@ -157,8 +199,15 @@ theorem expCQ_step {L : List (FnId × ℕ × ℕ × ℕ)} (hall : ∀ fn ∈ cor
     rw [ha] at hs2 hpv
     simp only [Option.map_some, Option.some.injEq] at hpv
     rcases Bool.or_eq_true_iff.mp hs2 with hs2 | hs2
-    · obtain ⟨e, h1, h2, h3⟩ := valExpB_sound hw hh hs2
-      exact ⟨e, h1, h2, by rw [hpv, h3]⟩
+    · rcases Bool.or_eq_true_iff.mp hs2 with hs2 | hs2
+      · obtain ⟨e, h1, h2, h3⟩ := valExpB_sound hw hh hs2
+        exact ⟨e, h1, h2, by rw [hpv, h3]⟩
+      · -- a range check of the caller's spine
+        have hst : walk σI fnI.body ≠ .stuck := by rw [hw]; simp
+        have hκ : r.κ ≤ 28 := logMemorySize_le_28 (e := r.exec) hr.size
+        obtain ⟨e, h1, h2, h3⟩ := rcExpS_sound (by omega) r.img (fun e he ↦ hh e (by
+          have := spineE_sub fnI.body hst e he; rwa [hw] at this)) hs2
+        exact ⟨e, h1, h2, by rw [hpv, h3]⟩
     · -- the caller's own parameter, its bound carried to it
       obtain ⟨c', hc', hb⟩ := List.any_eq_true.mp hs2
       simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, Nat.ble_eq] at hb
@@ -172,7 +221,7 @@ theorem expCQ_step {L : List (FnId × ℕ × ℕ × ℕ)} (hall : ∀ fn ∈ cor
 theorem expCQ_all (hr : r.Ok) {L : List (FnId × ℕ × ℕ × ℕ)}
     (hall : ∀ fn ∈ coreProgram, CoreMode.carryExpB L fn = true) (hmain : ∀ c ∈ L, c.1 ≠ fn_idx% «main») :
     ∀ J ∈ honestInsts coreProgram B2C.fs B2C.H r.hdr r.T, ExpCQ L J := by
-  refine insts_all hr (expCQ_step hall) fun J hm ↦ ?_
+  refine insts_all hr (expCQ_step hr hall) fun J hm ↦ ?_
   intro cc hcc σ bufs kids hJt
   exact absurd (hm _ _ _ _ hJt) (hmain cc hcc)
 

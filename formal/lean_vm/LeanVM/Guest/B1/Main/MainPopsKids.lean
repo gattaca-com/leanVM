@@ -70,7 +70,7 @@ theorem popsKids_of_popsOf : ∀ {cs : List Call} {Ts : List (Tree → Prop)} {p
 /-- `main`'s callees' entries at `q`'s, a loop not entered popping `[]`. -/
 def mainKidPopsR (m : MainIn) (q : MainPops) (rd : Reader) : List (List Pop) :=
   mainKidPops m [] (q.px rd) (q.ps rd) (if m.nxd = 0 then [] else q.p0 rd) (if m.nsd = 0 then [] else q.p1 rd)
-    (if m.nrx = 0 then [] else q.p2 rd) (if m.nrs = 0 then [] else q.p3 rd) (q.pd rd)
+    (if m.nrx = 0 then [] else q.p2 rd) (if m.nrs = 0 then [] else q.p3 rd) (q.pd rd) (q.pco rd)
     (if m.nc = 0 then [] else q.p5 rd) (q.pa rd) []
 
 theorem popOk_true {c : Call} {T : Tree → Prop} {p : List Pop} (hc : c.taken = true)
@@ -116,7 +116,7 @@ theorem main_popsOf {m : MainIn} (hb : MainBounds (2 ^ 23) m) (hv : MVals rd σ 
   · split
     · exact ⟨popOk_true rfl fun _ h => h.2, trivial⟩
     · trivial
-  · exact ⟨popOk_loopS e5 fun _ h => h.2, trivial⟩
+  · exact ⟨popOk_true rfl fun _ h => h, popOk_loopS e5 fun _ h => h.2, trivial⟩
   · split
     · trivial
     · exact ⟨popOk_true rfl fun _ h => h.2, trivial⟩
@@ -143,7 +143,7 @@ theorem main_tree_popsR {m : MainIn} (hb : MainBounds (2 ^ 23) m) {bufs : List �
     (hc : calls (mEvs σ) = mCalls σ m) :
     SameStreams ((Memory.Tree.node fn_idx% «main» σ bufs ks).pops coreProgram rd)
       (mainOwnPops m [] (q.px rd) (q.ps rd) (if m.nxd = 0 then [] else q.p0 rd) (if m.nsd = 0 then [] else q.p1 rd)
-        (if m.nrx = 0 then [] else q.p2 rd) (if m.nrs = 0 then [] else q.p3 rd) (q.pd rd)
+        (if m.nrx = 0 then [] else q.p2 rd) (if m.nrs = 0 then [] else q.p3 rd) (q.pd rd) (q.pco rd)
         (if m.nc = 0 then [] else q.p5 rd) (q.pa rd) []) := by
   have hval' := hval
   obtain ⟨fn, hf, -, es, vs, hw, -, -, hkv⟩ := hval'
@@ -154,7 +154,7 @@ theorem main_tree_popsR {m : MainIn} (hb : MainBounds (2 ^ 23) m) {bufs : List �
   rw [hc] at hkv
   have hk := popsKids_of_popsOf hkv hT (main_popsOf hb hv p q)
   rw [Tree.pops_node find_main (walk_main σ), splice_mEvs]
-  exact (spliceS_sameStreams _ hk).trans (SameStreams.of_eq (main_spliceS hb.nd hb.nc hv _ _ _ _ _ _ _ _ _ _ _))
+  exact (spliceS_sameStreams _ hk).trans (SameStreams.of_eq (main_spliceS hb.nd hb.nc hv _ _ _ _ _ _ _ _ _ _ _ _))
 
 /-! ## Forgetting the pops -/
 
@@ -184,7 +184,7 @@ theorem mTsR_imp (m : MainIn) (p : MainPreds) (q : MainPops) (rd : Reader) :
   · split
     · exact .cons (fun _ h => h.1) .nil
     · exact .nil
-  · exact .cons (fun _ h => h.1) .nil
+  · exact .cons (fun _ _ => trivial) (.cons (fun _ h => h.1) .nil)
   · split
     · exact .nil
     · exact .cons (fun _ h => h.1) .nil
