@@ -29,6 +29,11 @@ const LOG_INV_RATE: usize = 2;
 /// inherits it but not the thread building it.
 static GUEST_OWNER: AtomicU32 = AtomicU32::new(0);
 
+/// When `on`, lower peak memory, slower proving. Off by default.
+pub fn set_low_memory(on: bool) {
+    lean_vm::set_low_memory(on);
+}
+
 /// Builds the aggregation guest, which decoding, verifying and proving read, unless another process is building it.
 pub(crate) fn build_guest() -> Result<(), Error> {
     claim(&GUEST_OWNER)?;

@@ -13,7 +13,9 @@ pub mod vrf;
 pub mod xmss;
 
 #[cfg(feature = "aggregation")]
-pub use aggregate::{aggregate, aggregate_only, Aggregate, MAX_CHILDREN, PROTOCOL_VERSION};
+pub use aggregate::{
+    aggregate, aggregate_only, set_low_memory, Aggregate, MAX_CHILDREN, PROTOCOL_VERSION,
+};
 pub use error::{Encoding, Error};
 pub use pool::setup;
 
