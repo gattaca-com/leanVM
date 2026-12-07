@@ -10,7 +10,7 @@ use lean_pq::{sphincs, vrf, xmss, Aggregate, Message, MESSAGE_LEN, PUBLIC_KEY_LE
 use std::cell::RefCell;
 use std::ffi::c_int;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::ptr;
+use std::ptr::{self, NonNull};
 
 pub const LPQ_OK: c_int = 0;
 pub const LPQ_ERROR: c_int = 1;
@@ -109,21 +109,20 @@ unsafe fn handle<'a, T>(handle: *mut T, name: &str) -> Result<&'a T, String> {
         .ok_or_else(|| format!("{name} handle must not be null"))
 }
 
+/// Writes through the raw pointer: the caller's memory may be uninitialized, so no reference to it is made.
 unsafe fn put_handle<T>(out: *mut *mut T, value: T, name: &str) -> Result<(), String> {
-    let out = out
-        .as_mut()
-        .ok_or_else(|| format!("{name} output pointer must not be null"))?;
-    *out = Box::into_raw(Box::new(value));
+    let out = NonNull::new(out).ok_or_else(|| format!("{name} output pointer must not be null"))?;
+    out.as_ptr().write(Box::into_raw(Box::new(value)));
     Ok(())
 }
 
+/// Writes through the raw pointer, as [`put_handle`] does.
 unsafe fn put_buffer(out: *mut LpqBuffer, value: Vec<u8>) -> Result<(), String> {
-    let out = out
-        .as_mut()
-        .ok_or_else(|| "buffer output pointer must not be null".to_owned())?;
+    let out =
+        NonNull::new(out).ok_or_else(|| "buffer output pointer must not be null".to_owned())?;
     let len = value.len();
     let data = Box::into_raw(value.into_boxed_slice()) as *mut u8;
-    *out = LpqBuffer { data, len };
+    out.as_ptr().write(LpqBuffer { data, len });
     Ok(())
 }
 
